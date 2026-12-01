@@ -1,4 +1,5 @@
 package com.example.nutritiontracker.ui.components
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -61,6 +62,7 @@ import com.example.nutritiontracker.ui.utils.createDatePicker
 import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatDate
 import com.example.nutritiontracker.ui.utils.formatWith
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -85,8 +87,6 @@ object DatePickerDefaults {
         }
     }
 }
-
-
 
 
 @OptIn(kotlin.time.ExperimentalTime::class)
@@ -159,6 +159,7 @@ fun DatePicker(
     initialValue: String = currentLocalDate().formatWith(),
 ) {
     val dates = rememberDateBuild(initialValue)
+    var hasInitialized by remember { mutableStateOf(false) }
     val currentDates by rememberUpdatedState(dates)
     val listState = rememberLazyListState()
     val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
@@ -171,16 +172,28 @@ fun DatePicker(
         mutableStateOf(selectedDate)
     }
 
+
     LaunchedEffect(initialValue, dates) {
-        if (initialValue.isNotEmpty()) {
-            val dateHolder = initialValue.createDatePicker()
-            selectedDate = dateHolder
-            trackedMonth.value = dateHolder
-            val index = dates.indexOfFirst { it.yyMMDD == dateHolder.yyMMDD }
-            if (index != -1) {
-                listState.animateScrollToItem(index)
+        val scrollToItem: suspend (Int) -> Unit = scrollToItem@{ index: Int ->
+            if (index == -1) return@scrollToItem
+            this.launch {
+                if (hasInitialized) {
+                    listState.animateScrollToItem(index)
+                } else {
+                    listState.scrollToItem(index)
+                }
             }
         }
+
+        val dateHolder = initialValue.createDatePicker()
+        selectedDate = dateHolder
+        trackedMonth.value = dateHolder
+        val index = dates.indexOfFirst { it.yyMMDD == dateHolder.yyMMDD }
+
+        if (!hasInitialized) {
+            hasInitialized = true
+        }
+        scrollToItem(index)
     }
 
     LaunchedEffect(listState) {

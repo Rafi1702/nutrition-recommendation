@@ -69,6 +69,7 @@ import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.Food
 import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.ui.ListPagingSection
+import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
 import com.example.nutritiontracker.ui.components.SelectableItem
 import com.example.nutritiontracker.ui.components.SelectableItemsWrapper
@@ -279,11 +280,10 @@ fun FoodListMealSelections(
         initialSelectedValues = selectedMeals,
         onValuesChanged = onMealsChanged
     ) { mealType, selected ->
-        SelectionChip(
+        MealTypeSelectionChip(
+            mealType = mealType,
             selected = selected
-        ) {
-            Text(mealType.label)
-        }
+        )
     }
 }
 

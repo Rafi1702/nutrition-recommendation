@@ -14,6 +14,7 @@ import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.daysAfter
 import com.example.nutritiontracker.ui.utils.daysAgo
 import com.example.nutritiontracker.ui.utils.formatWith
+import com.example.nutritiontracker.ui.utils.minusDays
 import com.example.nutritiontracker.ui.utils.rangeToFormattedRange
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,27 +24,24 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.minus
 import javax.inject.Inject
 import kotlin.time.ExperimentalTime
 
-internal val TimeRangeFilterInDays = listOf(30, 15, 1800)
+
+//THIS list element based on day purpose to display and operate
+// the local date
+internal val TimeRangeFilterInDays = listOf(30, 15)
 
 data class PersonalConsumeLogsFilter(
     val selectedTimeFilterValues: Int = TimeRangeFilterInDays.first(),
     val selectedMealTypes: List<MealType> = listOf(MealType.UNSPECIFIED)
 ) {
-//    @OptIn(ExperimentalTime::class)
-//    val dateRange: DateRange
-//        get() = DateRange(
-//            currentLocalDate().formatWith(),
-//            daysAfter(selectedTimeFilterValues).formatWith()
-//        )
-
     @OptIn(ExperimentalTime::class)
     val dateRange: DateRange
         get() = DateRange(
-            "2026-10-27",
-            "2026-11-26"
+            currentLocalDate().minusDays(this.selectedTimeFilterValues).formatWith(),
+            currentLocalDate().formatWith(),
         )
 }
 

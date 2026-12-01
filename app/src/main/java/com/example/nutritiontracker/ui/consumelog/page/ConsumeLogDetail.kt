@@ -14,15 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Pending
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,8 +40,8 @@ import com.example.nutritiontracker.ui.components.Dropdown
 import com.example.nutritiontracker.ui.components.DropdownItemProps
 import com.example.nutritiontracker.ui.components.FilledChipStyle
 import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
+import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
-import com.example.nutritiontracker.ui.components.SelectionChip
 import com.example.nutritiontracker.ui.components.defaultColor
 import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.consumelog.components.properties
@@ -58,9 +55,13 @@ import com.example.nutritiontracker.ui.theme.typography
 import com.example.nutritiontracker.ui.utils.composable.plus
 import com.example.nutritiontracker.ui.utils.composable.sidedBorder
 import com.example.nutritiontracker.ui.utils.composable.withStyle
+import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
+import com.example.nutritiontracker.ui.utils.minusDays
 import com.example.nutritiontracker.ui.utils.toLocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlin.math.abs
+import kotlin.time.ExperimentalTime
 
 @Composable
 fun String.consumeLogHeaderDisplay(context: Context = LocalContext.current): String? {
@@ -161,29 +162,15 @@ internal fun ConsumeLogHeader(
             onValuesChanged = onSelectedMealTypeValuesChange,
             scrollable = true,
         ) { mealType, selected ->
-            val defaultSelectedChipColor = FilledChipStyle.defaultColor()
-            val mealsProperties = mealType.properties()
-            val selectedChipColor = when (mealType) {
-                MealType.UNSPECIFIED -> defaultSelectedChipColor
-                else -> defaultSelectedChipColor.copy(
-                    backgroundColor = mealsProperties.containerColor,
-                    contentColor = mealsProperties.contentColor,
-                )
-            }
-            SelectionChip(
-                selected = selected,
-                radius = 16.dp,
-                selectedColors = selectedChipColor,
-                prefixIcon = {
-                    Icon(mealsProperties.icon ?: Icons.Default.Pending, contentDescription = null)
-                }
-            ) {
-                Text(if (mealType == MealType.UNSPECIFIED) "All" else mealType.label)
-            }
+            MealTypeSelectionChip(
+                mealType = mealType,
+                selected = selected
+            )
         }
     }
 }
 
+@OptIn(ExperimentalTime::class)
 @Composable
 internal fun PersonalConsumeList(
     innerPadding: PaddingValues = PaddingValues.Zero,
@@ -191,6 +178,27 @@ internal fun PersonalConsumeList(
     consumeLogs: Flow<PagingData<ConsumeLogUiState>>
 ) {
     val consumeLogLazyItems = consumeLogs.collectAsLazyPagingItems()
+
+
+    val leadingItemText = { consumedAt: String ->
+        val parsedString = try {
+            consumedAt.toLocalDate()
+        } catch (_: Exception) {
+            null
+        }
+
+        parsedString?.let { _ ->
+            "Hari " + when {
+                listOf(
+                    parsedString.day == currentLocalDate().day,
+                    parsedString.month == currentLocalDate().month,
+                    parsedString.year == currentLocalDate().year,
+                ).all { it } -> "ini"
+
+                else -> "ke - ${abs(currentLocalDate().day - parsedString.day)}"
+            }
+        }
+    }
 
     ListPagingSection(
         modifier = Modifier.fillMaxSize(),
@@ -204,14 +212,12 @@ internal fun PersonalConsumeList(
             Text("Initial Data Error")
         }) { index, consumeLog ->
         val consumeLogs = consumeLog.groupedConsumeLog
-        val leadingItemText =
-            "Hari ${if (index > 0) "ke - ${selectedFilterValues - index}" else "ini"}"
 
         ConsumeLogItem(
             date = consumeLogs.consumedAt.consumeLogHeaderDisplay(),
             consumes = consumeLogs.consumes,
             nutrients = consumeLogs.consumes.nutrientsSubTotal(),
-            leadingText = leadingItemText
+            leadingText = leadingItemText.invoke(consumeLogs.consumedAt) ?: ""
         )
     }
 }
