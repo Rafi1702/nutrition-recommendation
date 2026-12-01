@@ -40,6 +40,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -103,11 +104,10 @@ private fun String.toMillisEpoch(): Long? {
 @Composable
 private fun rememberDateBuild(
     year: Int = 2026,
-    month: Int = 1,
 ): List<DatePickerHolder> {
-    return remember(year, month) {
-        val start = LocalDate(year, month, 1)
-        val end = LocalDate(year + 1, month, 1)
+    return remember(year) {
+        val start = LocalDate(year, 1, 1)
+        val end = LocalDate(year + 1, 1, 1)
         val datesList = mutableListOf<DatePickerHolder>()
         var curr = start
         while (curr < end) {
@@ -130,10 +130,8 @@ private fun rememberDateBuild(
 
     val date = initialDate.split("-")
     val year = date.getOrNull(0)?.toIntOrNull() ?: 2026
-    val month = date.getOrNull(1)?.toIntOrNull() ?: 1
     return rememberDateBuild(
         year = year,
-        month = month,
     )
 }
 
@@ -161,6 +159,7 @@ fun DatePicker(
     initialValue: String = currentLocalDate().formatWith(),
 ) {
     val dates = rememberDateBuild(initialValue)
+    val currentDates by rememberUpdatedState(dates)
     val listState = rememberLazyListState()
     val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
     var selectedDate by rememberSaveable(stateSaver = DatePickerHolderSaver) {
@@ -172,14 +171,14 @@ fun DatePicker(
         mutableStateOf(selectedDate)
     }
 
-    LaunchedEffect(initialValue) {
+    LaunchedEffect(initialValue, dates) {
         if (initialValue.isNotEmpty()) {
             val dateHolder = initialValue.createDatePicker()
             selectedDate = dateHolder
             trackedMonth.value = dateHolder
             val index = dates.indexOfFirst { it.yyMMDD == dateHolder.yyMMDD }
             if (index != -1) {
-                listState.scrollToItem(index)
+                listState.animateScrollToItem(index)
             }
         }
     }
@@ -187,7 +186,7 @@ fun DatePicker(
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
             .collect { index ->
-                dates.getOrNull(index)?.let { currentDate ->
+                currentDates.getOrNull(index)?.let { currentDate ->
                     trackedMonth.value = currentDate
                 }
             }

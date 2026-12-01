@@ -7,9 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -17,6 +21,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.navigation.NavController
@@ -24,9 +29,9 @@ import androidx.navigation.NavHostController
 import com.example.nutritiontracker.domain.model.UserProfile
 import com.example.nutritiontracker.domain.model.UserProfileData
 import com.example.nutritiontracker.ui.theme.LocalUserProfile
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 
 fun AnnotatedString.Builder.withStyle(
     style: TextStyle,
@@ -177,6 +182,162 @@ fun NavigationListener(
 
 
         onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+}
+
+fun Modifier.sidedBorder(
+    strokeWidth: Dp = 1.dp,
+    color: Color = Color.LightGray,
+    cornerRadius: Dp = 0.dp,
+    dashIntervals: FloatArray? = null,
+    dashPhase: Float = 0f,
+    drawTop: Boolean = true,
+    drawBottom: Boolean = true,
+    drawStart: Boolean = false,
+    drawEnd: Boolean = false,
+): Modifier = this.drawBehind {
+    val strokePx = strokeWidth.toPx()
+    if (strokePx <= 0f || size.width <= 0f || size.height <= 0f) return@drawBehind
+
+    val halfStroke = strokePx / 2f
+    val pathEffect = dashIntervals?.let { PathEffect.dashPathEffect(it, dashPhase) }
+    val strokeStyle = Stroke(
+        width = strokePx,
+        cap = StrokeCap.Butt,
+        pathEffect = pathEffect,
+    )
+
+    val radiusPx = cornerRadius.toPx().coerceAtMost(
+        minOf(size.width, size.height) / 2f - halfStroke
+    ).coerceAtLeast(0f)
+
+    val left = halfStroke
+    val right = size.width - halfStroke
+    val top = halfStroke
+    val bottom = size.height - halfStroke
+
+    if (radiusPx > 0f) {
+        val path = Path().apply {
+            val diameter = radiusPx * 2f
+
+            if (drawTop) {
+                val startX = if (drawStart) left + radiusPx else left
+                val endX = if (drawEnd) right - radiusPx else right
+                if (endX > startX) {
+                    moveTo(startX, top)
+                    lineTo(endX, top)
+                }
+            }
+
+            if (drawEnd) {
+                if (drawTop) {
+                    arcTo(
+                        rect = androidx.compose.ui.geometry.Rect(
+                            left = right - diameter,
+                            top = top,
+                            right = right,
+                            bottom = top + diameter,
+                        ),
+                        startAngleDegrees = -90f,
+                        sweepAngleDegrees = 90f,
+                        forceMoveTo = false,
+                    )
+                }
+                val startY = if (drawTop) top + radiusPx else top
+                val endY = if (drawBottom) bottom - radiusPx else bottom
+                if (endY > startY) {
+                    moveTo(right, startY)
+                    lineTo(right, endY)
+                }
+            }
+
+            if (drawBottom) {
+                if (drawEnd) {
+                    arcTo(
+                        rect = androidx.compose.ui.geometry.Rect(
+                            left = right - diameter,
+                            top = bottom - diameter,
+                            right = right,
+                            bottom = bottom,
+                        ),
+                        startAngleDegrees = 0f,
+                        sweepAngleDegrees = 90f,
+                        forceMoveTo = false,
+                    )
+                }
+                val startX = if (drawEnd) right - radiusPx else right
+                val endX = if (drawStart) left + radiusPx else left
+                if (startX > endX) {
+                    moveTo(startX, bottom)
+                    lineTo(endX, bottom)
+                }
+            }
+
+            if (drawStart) {
+                if (drawBottom) {
+                    arcTo(
+                        rect = androidx.compose.ui.geometry.Rect(
+                            left = left,
+                            top = bottom - diameter,
+                            right = left + diameter,
+                            bottom = bottom,
+                        ),
+                        startAngleDegrees = 90f,
+                        sweepAngleDegrees = 90f,
+                        forceMoveTo = false,
+                    )
+                }
+                val startY = if (drawBottom) bottom - radiusPx else bottom
+                val endY = if (drawTop) top + radiusPx else top
+                if (startY > endY) {
+                    moveTo(left, startY)
+                    lineTo(left, endY)
+                }
+            }
+        }
+
+        drawPath(
+            path = path,
+            color = color,
+            style = strokeStyle,
+        )
+    } else {
+        if (drawTop) {
+            drawLine(
+                color = color,
+                start = Offset(x = left, y = top),
+                end = Offset(x = right, y = top),
+                strokeWidth = strokePx,
+                pathEffect = pathEffect,
+            )
+        }
+        if (drawBottom) {
+            drawLine(
+                color = color,
+                start = Offset(x = left, y = bottom),
+                end = Offset(x = right, y = bottom),
+                strokeWidth = strokePx,
+                pathEffect = pathEffect,
+            )
+        }
+        if (drawStart) {
+            drawLine(
+                color = color,
+                start = Offset(x = left, y = top),
+                end = Offset(x = left, y = bottom),
+                strokeWidth = strokePx,
+                pathEffect = pathEffect,
+            )
+        }
+        if (drawEnd) {
+            drawLine(
+                color = color,
+                start = Offset(x = right, y = top),
+                end = Offset(x = right, y = bottom),
+                strokeWidth = strokePx,
+                pathEffect = pathEffect,
+            )
+        }
     }
 }
 

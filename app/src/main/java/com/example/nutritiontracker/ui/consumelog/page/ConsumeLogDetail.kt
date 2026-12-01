@@ -1,10 +1,14 @@
 package com.example.nutritiontracker.ui.consumelog.page
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,10 +17,13 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Pending
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +46,7 @@ import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
 import com.example.nutritiontracker.ui.components.SelectionChip
 import com.example.nutritiontracker.ui.components.defaultColor
+import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.consumelog.components.properties
 import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
@@ -48,6 +56,7 @@ import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.typography
 import com.example.nutritiontracker.ui.utils.composable.plus
+import com.example.nutritiontracker.ui.utils.composable.sidedBorder
 import com.example.nutritiontracker.ui.utils.composable.withStyle
 import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
 import com.example.nutritiontracker.ui.utils.toLocalDate
@@ -57,7 +66,14 @@ import kotlinx.coroutines.flow.Flow
 fun String.consumeLogHeaderDisplay(context: Context = LocalContext.current): String? {
     if (this.isBlank()) return null
     return try {
-        this.toLocalDate().formatCurrentDateWithContext(context)
+        val date = this.toLocalDate().formatCurrentDateWithContext(context).split(" ")
+        require(date.size >= 3)
+
+        date.reduceIndexed { index, acc, str ->
+            val formattedStr = if (index == 1) str.take(3) else str
+            "$acc $formattedStr"
+        }
+
     } catch (_: Exception) {
         null
     }
@@ -180,7 +196,7 @@ internal fun PersonalConsumeList(
         modifier = Modifier.fillMaxSize(),
         paddingValues = innerPadding + PaddingValues(Spacing.s),
         pagingItems = consumeLogLazyItems,
-        itemKey = { consumeLogStatus -> consumeLogStatus.id},
+        itemKey = { consumeLogStatus -> consumeLogStatus.id },
         loadingContent = {
             LoadingLottieAnimation(resId = R.raw.food_loading)
         },
@@ -194,6 +210,7 @@ internal fun PersonalConsumeList(
         ConsumeLogItem(
             date = consumeLogs.consumedAt.consumeLogHeaderDisplay(),
             consumes = consumeLogs.consumes,
+            nutrients = consumeLogs.consumes.nutrientsSubTotal(),
             leadingText = leadingItemText
         )
     }
@@ -206,8 +223,25 @@ internal fun ConsumeLogItem(
     leadingText: String,
     nutrients: NutrientsSubTotal = consumes.nutrientsSubTotal()
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    val animatedState = rememberAnimatedState()
+
+    val expanded = animatedState.degrees >= 180
+
+    Column(
+        modifier = Modifier
+            .sidedBorder(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    animatedState.onClick.invoke()
+                }
+                .background(if (expanded) Color.Black.copy(alpha = 0.1f) else Color.Unspecified)
+                .padding(Spacing.s + Spacing.xs),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(text = buildAnnotatedString {
                 withStyle(
                     style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -233,19 +267,18 @@ internal fun ConsumeLogItem(
                 radius = 16.dp
             ) {
                 Text(
-                    "1000 / 2000 kkal",
+                    "${nutrients.calories}/ 2000 kkal",
                     style = typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
         }
-        consumes.forEach { consume ->
-            val food = consume.consumeLogDetail.food
-            FoodCard(food = food)
+        AnimatedVisibility(expanded, modifier = Modifier.fillMaxHeight()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                consumes.forEach { consume ->
+                    val food = consume.consumeLogDetail.food
+                    FoodCard(food = food, action = {})
+                }
+            }
         }
     }
 }
-
-
-
-
-

@@ -2,7 +2,8 @@ package com.example.nutritiontracker.ui.food.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,7 +51,8 @@ import kotlin.math.roundToInt
 private fun FoodCardPreview() {
     NutritionTrackerTheme {
         FoodCard(
-            food = MOCK_FOODS[0]
+            food = MOCK_FOODS[0],
+            action = {}
         )
     }
 }
@@ -62,8 +64,8 @@ internal fun MacroChips(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = spacedBy(4.dp),
+        verticalArrangement = spacedBy(4.dp)
     ) {
         macros.forEach { macro ->
             val (type, serve) = macro
@@ -90,6 +92,7 @@ internal fun FoodCard(
     totalCalories: Int,
     macros: List<MacroNutrients>,
     isLoading: Boolean = false,
+    action: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null
 ) {
     val totalCaloriesLabel = stringResource(R.string.total_calories_unit)
@@ -106,23 +109,18 @@ internal fun FoodCard(
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SubcomposeAsyncImage(
                     model = name,
                     contentDescription = name,
                     modifier = Modifier
-                        .sizeIn(
-                            minWidth = 64.dp,
-                            minHeight = 64.dp,
-                            maxWidth = 76.dp,
-                            maxHeight = 76.dp
-                        )
+                        .size(64.dp)
                         .clip(RoundedCornerShape(10.dp)),
                     contentScale = ContentScale.Crop,
                     loading = {
@@ -156,7 +154,7 @@ internal fun FoodCard(
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = spacedBy(4.dp)
                 ) {
                     Text(
                         text = name,
@@ -175,6 +173,18 @@ internal fun FoodCard(
                     )
 
                     MacroChips(macros = macros)
+                }
+
+                action?.let {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = "food_card_action",
+                        modifier = Modifier
+                            .align(Alignment.Top)
+                            .clickable {
+                                action()
+                            }
+                    )
                 }
             }
             onAddClick?.let {
@@ -195,7 +205,7 @@ internal fun FoodCard(
                         )
                     } else {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(
+                            horizontalArrangement = spacedBy(
                                 8.dp,
                                 Alignment.CenterHorizontally
                             ),
@@ -241,11 +251,13 @@ internal fun FoodCard(
     )
 }
 
+
 @Composable
 internal fun FoodCard(
     modifier: Modifier = Modifier,
     food: Food,
     isLoading: Boolean = false,
+    action: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null
 ) {
     FoodCard(
@@ -254,6 +266,19 @@ internal fun FoodCard(
         macros = food.macros,
         modifier = modifier,
         isLoading = isLoading,
+        action = action,
         onAddClick = onAddClick
     )
 }
+
+@Composable
+internal fun FoodCardName(title: String) {
+    Text(
+        text = title,
+        style = typography.titleMedium.copy(
+            color = colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold
+        )
+    )
+}
+
