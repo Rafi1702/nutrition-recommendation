@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -100,7 +101,7 @@ fun <T : Any> ListPagingSection(
                     ) {
                         // Render items
                         headerProps?.let { (isSticky, component) ->
-                            if (isSticky) stickyHeader { component() } else item { component() }
+                            if (isSticky) stickyHeader { Surface { component() } } else item { component() }
                         }
                         items(
                             count = pagingItems.itemCount,

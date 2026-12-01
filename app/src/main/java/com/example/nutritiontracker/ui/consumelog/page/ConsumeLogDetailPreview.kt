@@ -54,14 +54,9 @@ private fun ConsumeLogItemPreview() {
     val dateDisplay = dateFormat.split("-")
 
     if (dateDisplay.isNotEmpty()) {
-        ConsumeLogItem(
-            date = "${dateDisplay[2]} ${
-                dateDisplay[1].substring(
-                    0,
-                    3,
-                )
-            } ${dateDisplay[0]}", consumes = MOCK_CONSUME_LOGS,
-            leadingText = "Hari"
+        GroupedConsumeLogItemContent(
+            expanded = true,
+            consumes = emptyList()
         )
     }
 }

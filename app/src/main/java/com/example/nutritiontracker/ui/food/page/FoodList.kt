@@ -319,7 +319,7 @@ fun FoodListHeader(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(
                     text = "Selection Mode",
                     style = typography.titleSmall.copy(
@@ -357,9 +357,9 @@ fun FoodListHeaderSection(
             .padding(horizontal = Spacing.s, vertical = Spacing.xs),
         shape = RoundedCornerShape(16.dp),
         color = colorScheme.surface,
-        tonalElevation = 2.dp,
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.3f))
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, colorScheme.surface)
     ) {
         Column(
             modifier = Modifier

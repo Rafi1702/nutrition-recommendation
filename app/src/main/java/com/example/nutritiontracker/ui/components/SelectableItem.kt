@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringArrayResource
@@ -70,7 +71,7 @@ class SelectableState<T : Any>(
 
     fun onSelectionModeChange(selectionMode: SelectionMode) {
         selectionModeState.value = selectionMode
-        if(selectionMode == SelectionMode.SINGLE){
+        if (selectionMode == SelectionMode.SINGLE) {
             _items.value = emptySet()
         }
     }
@@ -241,31 +242,52 @@ fun <T : Any> SelectableItemsWrapper(
 }
 
 @Composable
+fun <T : Any> Modifier.selectableItem(
+    selectableState: SelectableState<T>,
+    item: T,
+    selectedColor: Color = colorScheme.primaryContainer,
+    enableLongClick: Boolean = true,
+    onItemClick: ((T) -> Unit)? = null
+): Modifier {
+    return this
+        .combinedClickable(
+            interactionSource = null,
+            indication = null,
+            onLongClick = {
+                if (enableLongClick) {
+                    selectableState.toggleSelectableMode(item)
+                }
+            },
+            onClick = {
+                selectableState.addItems(item)
+                onItemClick?.invoke(item)
+            }
+        )
+        .background(if (selectableState.items.contains(item)) selectedColor else Color.Unspecified)
+}
+
+@Composable
 fun <T : Any> SelectableItem(
     modifier: Modifier = Modifier,
     item: T,
     selectableState: SelectableState<T>,
     enableLongClick: Boolean = true,
+    /**
+     * @param onItemClick in case the parent/caller need hoisting the state
+     */
     onItemClick: (T) -> Unit = {},
     itemContent: @Composable (isSelected: Boolean) -> Unit,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                interactionSource = null,
-                indication = null,
-                onLongClick = {
-                    if (enableLongClick) {
-                        selectableState.toggleSelectableMode(item)
-                    }
-                },
-                onClick = {
-                    selectableState.addItems(item)
-                    onItemClick(item)
-                }
-            )
-            .background(if (selectableState.items.contains(item)) colorScheme.primaryContainer else Color.Unspecified)
+            .selectableItem(
+                selectableState = selectableState,
+                item = item,
+                selectedColor = colorScheme.primaryContainer,
+            ){
+                onItemClick(item)
+            }
     ) {
         itemContent(selectableState.items.contains(item))
     }

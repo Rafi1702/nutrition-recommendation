@@ -6,16 +6,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,10 +35,13 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.ConsumeLog
+import com.example.nutritiontracker.domain.model.Food
+import com.example.nutritiontracker.domain.model.GroupedConsumeLog
 import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.domain.model.NutrientsSubTotal
 import com.example.nutritiontracker.domain.model.nutrientsSubTotal
 import com.example.nutritiontracker.ui.ListPagingSection
+import com.example.nutritiontracker.ui.components.AnimatedStateHolder
 import com.example.nutritiontracker.ui.components.Chip
 import com.example.nutritiontracker.ui.components.Dropdown
 import com.example.nutritiontracker.ui.components.DropdownItemProps
@@ -42,8 +49,11 @@ import com.example.nutritiontracker.ui.components.FilledChipStyle
 import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
 import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
+import com.example.nutritiontracker.ui.components.SelectableItemsWrapper
 import com.example.nutritiontracker.ui.components.defaultColor
 import com.example.nutritiontracker.ui.components.rememberAnimatedState
+import com.example.nutritiontracker.ui.components.rememberSelectableState
+import com.example.nutritiontracker.ui.components.selectableItem
 import com.example.nutritiontracker.ui.consumelog.components.properties
 import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
@@ -170,6 +180,29 @@ internal fun ConsumeLogHeader(
     }
 }
 
+@Composable
+internal fun PersonalConsumeAnalytics() {
+    Surface {
+        Row(
+            modifier = Modifier
+                .padding(Spacing.m)
+                .height(IntrinsicSize.Min)
+        ) {
+            Column {
+
+            }
+            HorizontalDivider(modifier = Modifier.fillMaxHeight())
+            Column {
+
+            }
+            HorizontalDivider(modifier = Modifier.fillMaxHeight())
+            Column {
+
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalTime::class)
 @Composable
 internal fun PersonalConsumeList(
@@ -178,7 +211,8 @@ internal fun PersonalConsumeList(
     consumeLogs: Flow<PagingData<ConsumeLogUiState>>
 ) {
     val consumeLogLazyItems = consumeLogs.collectAsLazyPagingItems()
-
+    val selectableState =
+        rememberSelectableState(initialValue = emptySet<GroupedConsumeLog>())
 
     val leadingItemText = { consumedAt: String ->
         val parsedString = try {
@@ -200,90 +234,110 @@ internal fun PersonalConsumeList(
         }
     }
 
-    ListPagingSection(
-        modifier = Modifier.fillMaxSize(),
-        paddingValues = innerPadding + PaddingValues(Spacing.s),
-        pagingItems = consumeLogLazyItems,
-        itemKey = { consumeLogStatus -> consumeLogStatus.id },
-        loadingContent = {
-            LoadingLottieAnimation(resId = R.raw.food_loading)
-        },
-        initialDataError = {
-            Text("Initial Data Error")
-        }) { index, consumeLog ->
-        val consumeLogs = consumeLog.groupedConsumeLog
+    SelectableItemsWrapper(initialState = selectableState) {
+        ListPagingSection(
+            modifier = Modifier.fillMaxSize(),
+            paddingValues = innerPadding + PaddingValues(Spacing.s),
+            pagingItems = consumeLogLazyItems,
+            itemKey = { consumeLogStatus -> consumeLogStatus.id },
+            loadingContent = {
+                LoadingLottieAnimation(resId = R.raw.food_loading)
+            },
+            initialDataError = {
+                Text("Initial Data Error")
+            }) { index, consumeLog ->
+            val consumeLogs = consumeLog.groupedConsumeLog
+            val animatedState = rememberAnimatedState()
 
-        ConsumeLogItem(
-            date = consumeLogs.consumedAt.consumeLogHeaderDisplay(),
-            consumes = consumeLogs.consumes,
-            nutrients = consumeLogs.consumes.nutrientsSubTotal(),
-            leadingText = leadingItemText.invoke(consumeLogs.consumedAt) ?: ""
-        )
+            val expanded = animatedState.degrees >= 180
+
+            Column(
+                modifier = Modifier
+                    .sidedBorder(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s)
+            ) {
+
+                //TODO: fix the selectable mode on SelectableState later
+                GroupedConsumeLogItemTitle(
+                    modifier = Modifier.selectableItem(
+                        selectableState = selectableState,
+                        item = consumeLogs,
+                        onItemClick = {
+                            if (!selectableState.isSelectableMode) {
+                                animatedState.onClick()
+                            }
+                        }
+                    ),
+                    leadingText = leadingItemText.invoke(consumeLogs.consumedAt) ?: "",
+                    date = consumeLogs.consumedAt.consumeLogHeaderDisplay(),
+                    nutrients = consumeLogs.consumes.nutrientsSubTotal(),
+                    expanded = expanded
+                )
+
+                GroupedConsumeLogItemContent(consumes = consumeLogs.consumes, expanded = expanded)
+            }
+        }
+    }
+}
+
+
+@Composable
+fun GroupedConsumeLogItemTitle(
+    modifier: Modifier = Modifier,
+    leadingText: String,
+    expanded: Boolean,
+    date: String?,
+    nutrients: NutrientsSubTotal,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (expanded) Color.Black.copy(alpha = 0.1f) else Color.Unspecified)
+            .padding(Spacing.s + Spacing.xs),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = buildAnnotatedString {
+            withStyle(
+                style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colorScheme.primary
+            ) {
+                append("$leadingText\t\t")
+            }
+            date?.let {
+                withStyle(
+                    style = typography.titleMedium,
+                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                ) {
+                    append(date)
+                }
+            }
+        })
+
+        Chip(
+            colors = FilledChipStyle.defaultColor().copy(
+                backgroundColor = colorScheme.surfaceContainer,
+                contentColor = colorScheme.surfaceTint
+            ),
+            radius = 16.dp
+        ) {
+            Text(
+                "${nutrients.calories}/ 2000 kkal",
+                style = typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
     }
 }
 
 @Composable
-internal fun ConsumeLogItem(
-    date: String?,
+internal fun GroupedConsumeLogItemContent(
     consumes: List<ConsumeLog>,
-    leadingText: String,
-    nutrients: NutrientsSubTotal = consumes.nutrientsSubTotal()
+    expanded: Boolean,
 ) {
-    val animatedState = rememberAnimatedState()
-
-    val expanded = animatedState.degrees >= 180
-
-    Column(
-        modifier = Modifier
-            .sidedBorder(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    animatedState.onClick.invoke()
-                }
-                .background(if (expanded) Color.Black.copy(alpha = 0.1f) else Color.Unspecified)
-                .padding(Spacing.s + Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = buildAnnotatedString {
-                withStyle(
-                    style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colorScheme.primary
-                ) {
-                    append("$leadingText\t\t")
-                }
-                date?.let {
-                    withStyle(
-                        style = typography.titleMedium,
-                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    ) {
-                        append(date)
-                    }
-                }
-            })
-
-            Chip(
-                colors = FilledChipStyle.defaultColor().copy(
-                    backgroundColor = colorScheme.surfaceContainer,
-                    contentColor = colorScheme.surfaceTint
-                ),
-                radius = 16.dp
-            ) {
-                Text(
-                    "${nutrients.calories}/ 2000 kkal",
-                    style = typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-        }
-        AnimatedVisibility(expanded, modifier = Modifier.fillMaxHeight()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                consumes.forEach { consume ->
-                    val food = consume.consumeLogDetail.food
-                    FoodCard(food = food, action = {})
-                }
+    AnimatedVisibility(expanded, modifier = Modifier.fillMaxHeight()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            consumes.forEach { consume ->
+                val food = consume.consumeLogDetail.food
+                FoodCard(food = food, action = {})
             }
         }
     }
