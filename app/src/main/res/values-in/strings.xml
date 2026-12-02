@@ -73,4 +73,9 @@
 
     <!-- FOOD LIST  -->
     <string name="success_add_to_consume_logs_message">Berhasil menambahkan makanan ke konsumsi</string>
+
+    <!--  CONSUME LOG DETAIL -->
+    <string name="consume_log_analytics_daily_average_title">Rata-rata Harian</string>
+    <string name="consume_log_analytics_consistency_title">Konsistensi</string>
+    <string name="consume_log_analytics_macro_target_title">Target Makro</string>
 </resources>

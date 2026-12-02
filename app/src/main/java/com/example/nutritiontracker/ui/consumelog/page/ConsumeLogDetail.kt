@@ -54,6 +54,7 @@ import com.example.nutritiontracker.ui.components.defaultColor
 import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.components.rememberSelectableState
 import com.example.nutritiontracker.ui.components.selectableItem
+import com.example.nutritiontracker.ui.consumelog.components.PersonalConsumeAnalytics
 import com.example.nutritiontracker.ui.consumelog.components.properties
 import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
@@ -113,7 +114,7 @@ fun ConsumeLogDetail(
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         ConsumeLogHeader(
-            modifier = Modifier.padding(Spacing.m),
+            modifier = Modifier.padding(top = Spacing.m, start = Spacing.m, end = Spacing.m),
             selectedFilterValues = personalConsumeLogsFilter.value.selectedTimeFilterValues.text(),
             onTimeRangeFilterChange = { updatedValue ->
                 viewModel.onSelectedTimeFilterValues(updatedValue)
@@ -124,6 +125,7 @@ fun ConsumeLogDetail(
                 viewModel.onSelectedMealTypesChange(updatedMealTypes)
             }
         )
+        PersonalConsumeAnalytics(modifier = Modifier.padding(horizontal = Spacing.m))
         PersonalConsumeList(
             consumeLogs = viewModel.consumeLogsFlow,
             selectedFilterValues = personalConsumeLogsFilter.value.selectedTimeFilterValues
@@ -176,29 +178,6 @@ internal fun ConsumeLogHeader(
                 mealType = mealType,
                 selected = selected
             )
-        }
-    }
-}
-
-@Composable
-internal fun PersonalConsumeAnalytics() {
-    Surface {
-        Row(
-            modifier = Modifier
-                .padding(Spacing.m)
-                .height(IntrinsicSize.Min)
-        ) {
-            Column {
-
-            }
-            HorizontalDivider(modifier = Modifier.fillMaxHeight())
-            Column {
-
-            }
-            HorizontalDivider(modifier = Modifier.fillMaxHeight())
-            Column {
-
-            }
         }
     }
 }

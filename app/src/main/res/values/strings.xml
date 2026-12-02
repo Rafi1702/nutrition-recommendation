@@ -32,7 +32,7 @@
     <string name="submit_label">Submit</string>
     <string name="save_label">Save</string>
 
-    <!-- Selection or Multiple Selections Label -->
+    <!-- SELECTION OR MULTIPLE SELECTIONS LABEL -->
     <string-array name="selection_mode_array">
         <item>Single</item>
         <item>Bulk</item>
@@ -86,6 +86,11 @@
     <string name="user_profile_weight_unit">kg</string>
     <string name="user_profile_kcal_per_day">kcal / day</string>
 
-    <!--  Food List Page  -->
+    <!--  FOOD LIST PAGE  -->
     <string name="success_add_to_consume_logs_message">Success add foods to consume logs</string>
+
+    <!--  CONSUME LOG DETAIL -->
+    <string name="consume_log_analytics_daily_average_title">Daily Average</string>
+    <string name="consume_log_analytics_consistency_title">Consistency</string>
+    <string name="consume_log_analytics_macro_target_title">Macro Target</string>
 </resources>
