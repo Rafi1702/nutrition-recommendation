@@ -28,14 +28,35 @@ data class ConsumeLogDetail(
 )
 
 fun List<ConsumeLog>.nutrientsSubTotal(): NutrientsSubTotal {
-//    val totalCalories = sumOf { it.food.totalCalories }
-//    val totalCarbs = sumOf { it.food[MacroType.CARBS].serveValue }
-//    val totalProteins = sumOf { it.food[MacroType.PROTEIN].serveValue }
-//    val totalFats = sumOf { it.food[MacroType.FAT].serveValue }
-    return NutrientsSubTotal(
+    if (this.isEmpty()) return NutrientsSubTotal(
         calories = 0,
         carbs = 0,
         proteins = 0,
         fats = 0,
+    )
+
+    val foods = this.map { it.consumeLogDetail.food }
+    val totalCalories = foods.sumOf { it.totalCalories }
+    val totalCarbs = foods.sumOf { it[MacroType.CARBS]?.serveValue ?: .0 }
+    val totalProteins = foods.sumOf { it[MacroType.PROTEIN]?.serveValue ?: .0 }
+    val totalFats = foods.sumOf { it[MacroType.FAT]?.serveValue ?: .0 }
+
+    return NutrientsSubTotal(
+        calories = totalCalories,
+        carbs = try {
+            totalCarbs.toInt()
+        } catch (_: Exception) {
+            0
+        },
+        proteins = try {
+            totalProteins.toInt()
+        } catch (_: Exception) {
+            0
+        },
+        fats = try {
+            totalFats.toInt()
+        } catch (_: Exception) {
+            0
+        },
     )
 }
