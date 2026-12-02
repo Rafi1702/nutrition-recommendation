@@ -141,10 +141,9 @@ private fun AnalyticsLabelContent(currentTargetValueLabel: String, suffixText: S
 @Composable
 internal fun PersonalConsumeAnalytics(modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.background(
-            color = colorScheme.surface,
-        ),
-        shape = RoundedCornerShape(12.dp)
+        modifier = modifier,
+        color = colorScheme.surface,
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier

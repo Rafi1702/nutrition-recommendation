@@ -259,8 +259,10 @@ fun <T : Any> Modifier.selectableItem(
                 }
             },
             onClick = {
-                selectableState.addItems(item)
                 onItemClick?.invoke(item)
+                if (selectableState.isSelectableMode) {
+                    selectableState.addItems(item)
+                }
             }
         )
         .background(if (selectableState.items.contains(item)) selectedColor else Color.Unspecified)
@@ -285,7 +287,7 @@ fun <T : Any> SelectableItem(
                 selectableState = selectableState,
                 item = item,
                 selectedColor = colorScheme.primaryContainer,
-            ){
+            ) {
                 onItemClick(item)
             }
     ) {

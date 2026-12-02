@@ -3,23 +3,18 @@ package com.example.nutritiontracker.ui.consumelog.page
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,13 +30,11 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.ConsumeLog
-import com.example.nutritiontracker.domain.model.Food
 import com.example.nutritiontracker.domain.model.GroupedConsumeLog
 import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.domain.model.NutrientsSubTotal
 import com.example.nutritiontracker.domain.model.nutrientsSubTotal
 import com.example.nutritiontracker.ui.ListPagingSection
-import com.example.nutritiontracker.ui.components.AnimatedStateHolder
 import com.example.nutritiontracker.ui.components.Chip
 import com.example.nutritiontracker.ui.components.Dropdown
 import com.example.nutritiontracker.ui.components.DropdownItemProps
@@ -55,7 +48,6 @@ import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.components.rememberSelectableState
 import com.example.nutritiontracker.ui.components.selectableItem
 import com.example.nutritiontracker.ui.consumelog.components.PersonalConsumeAnalytics
-import com.example.nutritiontracker.ui.consumelog.components.properties
 import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
 import com.example.nutritiontracker.ui.consumelog.viewmodel.TimeRangeFilterInDays
@@ -68,7 +60,6 @@ import com.example.nutritiontracker.ui.utils.composable.sidedBorder
 import com.example.nutritiontracker.ui.utils.composable.withStyle
 import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
-import com.example.nutritiontracker.ui.utils.minusDays
 import com.example.nutritiontracker.ui.utils.toLocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
@@ -227,9 +218,7 @@ internal fun PersonalConsumeList(
             }) { index, consumeLog ->
             val consumeLogs = consumeLog.groupedConsumeLog
             val animatedState = rememberAnimatedState()
-
             val expanded = animatedState.degrees >= 180
-
             Column(
                 modifier = Modifier
                     .sidedBorder(),
