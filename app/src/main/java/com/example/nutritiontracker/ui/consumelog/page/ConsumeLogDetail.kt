@@ -230,6 +230,7 @@ internal fun PersonalConsumeList(
                     modifier = Modifier.selectableItem(
                         selectableState = selectableState,
                         item = consumeLogs,
+                        additionalCondition = false,
                         onItemClick = {
                             if (!selectableState.isSelectableMode) {
                                 animatedState.onClick()

@@ -61,9 +61,7 @@ class SelectableState<T : Any>(
     val selectionMode get() = selectionModeState.value
 
     val items get() = _items.value
-    val isSelectableMode: Boolean by derivedStateOf {
-        selectionModeState.value == SelectionMode.BULK && _items.value.isNotEmpty()
-    }
+    val isSelectableMode get() = selectionModeState.value == SelectionMode.BULK && items.isNotEmpty()
     val itemCount get() = _items.value.size
 
     val isDirty: Boolean by derivedStateOf { _items.value != initialValue }
@@ -247,6 +245,11 @@ fun <T : Any> Modifier.selectableItem(
     item: T,
     selectedColor: Color = colorScheme.primaryContainer,
     enableLongClick: Boolean = true,
+    /**
+     * @param additionalCondition this is for special case if the selectable state
+     * need to surpass the selectable mode condition
+     */
+    additionalCondition: Boolean = true,
     onItemClick: ((T) -> Unit)? = null
 ): Modifier {
     return this
@@ -260,7 +263,7 @@ fun <T : Any> Modifier.selectableItem(
             },
             onClick = {
                 onItemClick?.invoke(item)
-                if (selectableState.isSelectableMode) {
+                if (selectableState.isSelectableMode || additionalCondition) {
                     selectableState.addItems(item)
                 }
             }
