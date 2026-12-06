@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.example.nutritiontracker.data.mocks.MOCK_CONSUME_LOGS
 import com.example.nutritiontracker.domain.model.GroupedConsumeLog
+import com.example.nutritiontracker.ui.components.rememberSelectableState
 import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.TimeRangeFilterInDays
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
@@ -34,6 +35,7 @@ private fun PersonalConsumeListPreview() {
             innerPadding = PaddingValues(horizontal = 16.dp),
             consumeLogs = fakeDataFlow,
             selectedFilterValues = TimeRangeFilterInDays.first(),
+            selectableState = rememberSelectableState(emptySet())
         )
     }
 }

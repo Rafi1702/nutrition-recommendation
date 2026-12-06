@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
@@ -86,7 +87,6 @@ fun Dropdown(
     val scope = rememberCoroutineScope()
     var surfaceWidth by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-
     Box(
         modifier = Modifier.onSizeChanged { size ->
             surfaceWidth = with(density) { size.width.toDp() }
@@ -160,6 +160,24 @@ fun Dropdown(
                     )
                 }
             }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun Dropdown() {
+    Menu(
+        expanded = true,
+        menuItems = listOf(
+            MenuItem(title = "Test"),
+            MenuItem(title = "Test-1"),
+            MenuItem(title = "Test-2"),
+            MenuItem(title = "Test-3"),
+        )
+    ) {
+        Surface(modifier = Modifier.size(24.dp)){
+
         }
     }
 }

@@ -2,25 +2,47 @@ package com.example.nutritiontracker.ui.consumelog.page
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +65,8 @@ import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
 import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
 import com.example.nutritiontracker.ui.components.SelectableItemsWrapper
+import com.example.nutritiontracker.ui.components.SelectableState
+import com.example.nutritiontracker.ui.components.SelectionMode
 import com.example.nutritiontracker.ui.components.defaultColor
 import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.components.rememberSelectableState
@@ -52,9 +76,13 @@ import com.example.nutritiontracker.ui.consumelog.model.ConsumeLogUiState
 import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
 import com.example.nutritiontracker.ui.consumelog.viewmodel.TimeRangeFilterInDays
 import com.example.nutritiontracker.ui.food.components.FoodCard
+import com.example.nutritiontracker.ui.theme.LocalSnackBarHost
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
+import com.example.nutritiontracker.ui.theme.extended
+import com.example.nutritiontracker.ui.theme.extendedColorScheme
 import com.example.nutritiontracker.ui.theme.typography
+import com.example.nutritiontracker.ui.utils.composable.MutationState
 import com.example.nutritiontracker.ui.utils.composable.plus
 import com.example.nutritiontracker.ui.utils.composable.sidedBorder
 import com.example.nutritiontracker.ui.utils.composable.withStyle
@@ -62,6 +90,8 @@ import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
 import com.example.nutritiontracker.ui.utils.toLocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.collections.set
 import kotlin.math.abs
 import kotlin.time.ExperimentalTime
 
@@ -103,6 +133,36 @@ fun ConsumeLogDetail(
     val personalConsumeLogsFilter =
         viewModel.personalConsumeLogsFilter.collectAsStateWithLifecycle()
 
+    val snackBarState = LocalSnackBarHost.current
+    val selectableState =
+        rememberSelectableState(initialValue = emptySet<GroupedConsumeLog>())
+
+    LaunchedEffect(Unit) {
+        viewModel.eventMutation.collectLatest { mutationState ->
+            when (mutationState) {
+                is MutationState.Error -> {
+                    if (selectableState.selectionMode == SelectionMode.SINGLE) {
+                        snackBarState.showSnackbar(
+                            message = mutationState.error.message ?: "Unknown"
+                        )
+                    }
+                }
+
+                is MutationState.Success<*> -> {
+                    if (selectableState.selectionMode == SelectionMode.BULK) {
+                        selectableState.resetState()
+                    }
+                    snackBarState.showSnackbar("Success Delete")
+                }
+
+                else -> return@collectLatest
+            }
+        }
+    }
+
+
+    var showBottomSheet by remember { mutableStateOf(false) }
+
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         ConsumeLogHeader(
             modifier = Modifier.padding(top = Spacing.m, start = Spacing.m, end = Spacing.m),
@@ -119,6 +179,7 @@ fun ConsumeLogDetail(
         PersonalConsumeAnalytics(modifier = Modifier.padding(horizontal = Spacing.m))
         PersonalConsumeList(
             consumeLogs = viewModel.consumeLogsFlow,
+            selectableState = selectableState,
             selectedFilterValues = personalConsumeLogsFilter.value.selectedTimeFilterValues
         )
     }
@@ -178,11 +239,11 @@ internal fun ConsumeLogHeader(
 internal fun PersonalConsumeList(
     innerPadding: PaddingValues = PaddingValues.Zero,
     selectedFilterValues: Int,
+    selectableState: SelectableState<GroupedConsumeLog>,
     consumeLogs: Flow<PagingData<ConsumeLogUiState>>
 ) {
     val consumeLogLazyItems = consumeLogs.collectAsLazyPagingItems()
-    val selectableState =
-        rememberSelectableState(initialValue = emptySet<GroupedConsumeLog>())
+
 
     val leadingItemText = { consumedAt: String ->
         val parsedString = try {
@@ -204,7 +265,23 @@ internal fun PersonalConsumeList(
         }
     }
 
-    SelectableItemsWrapper(initialState = selectableState) {
+    SelectableItemsWrapper(initialState = selectableState, floatingButton = {
+        Button(
+            modifier = Modifier.padding(bottom = Spacing.m),
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.outlinedButtonColors()
+                .copy(
+                    contentColor = colorScheme.onSurface,
+                    containerColor = colorScheme.surface
+                ),
+            border = BorderStroke(1.dp, extendedColorScheme.error),
+            onClick = {
+
+            },
+        ) {
+            Text("Delete Item")
+        }
+    }) {
         ListPagingSection(
             modifier = Modifier.fillMaxSize(),
             paddingValues = innerPadding + PaddingValues(Spacing.s),
@@ -294,6 +371,10 @@ fun GroupedConsumeLogItemTitle(
                 style = typography.labelMedium.copy(fontWeight = FontWeight.Bold)
             )
         }
+
+        IconButton(onClick = {
+
+        }) { Icon(Icons.Default.MoreVert, contentDescription = "single_action") }
     }
 }
 

@@ -40,6 +40,11 @@ import com.example.nutritiontracker.R
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
 
+data class ItemMutationsState<out T>(
+    val data: T,
+    val isLoading: Boolean,
+)
+
 enum class SelectionMode(val index: Int) {
     SINGLE(0),
     BULK(1)
