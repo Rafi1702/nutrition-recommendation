@@ -168,7 +168,6 @@ fun Dropdown(
 @Composable
 fun Dropdown() {
     Menu(
-        expanded = true,
         menuItems = listOf(
             MenuItem(title = "Test"),
             MenuItem(title = "Test-1"),

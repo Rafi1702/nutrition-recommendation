@@ -22,8 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,6 +65,8 @@ import com.example.nutritiontracker.ui.components.DropdownItemProps
 import com.example.nutritiontracker.ui.components.FilledChipStyle
 import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
 import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
+import com.example.nutritiontracker.ui.components.Menu
+import com.example.nutritiontracker.ui.components.MenuItem
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
 import com.example.nutritiontracker.ui.components.SelectableItemsWrapper
 import com.example.nutritiontracker.ui.components.SelectableState
@@ -340,7 +344,8 @@ fun GroupedConsumeLogItemTitle(
             .fillMaxWidth()
             .background(if (expanded) Color.Black.copy(alpha = 0.1f) else Color.Unspecified)
             .padding(Spacing.s + Spacing.xs),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = buildAnnotatedString {
             withStyle(
@@ -372,9 +377,23 @@ fun GroupedConsumeLogItemTitle(
             )
         }
 
-        IconButton(onClick = {
 
-        }) { Icon(Icons.Default.MoreVert, contentDescription = "single_action") }
+        Menu(
+            menuItems = listOf(
+                MenuItem(
+                    title = "Delete",
+                    icon = Icons.Default.Delete,
+                    isDestructive = true,
+                ),
+                MenuItem(
+                    title = "Add"
+                )
+            ),
+        ) {
+            Icon(Icons.Default.MoreVert, contentDescription = "single_action")
+        }
+
+
     }
 }
 
