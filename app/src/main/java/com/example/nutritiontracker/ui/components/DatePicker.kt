@@ -1,7 +1,5 @@
 package com.example.nutritiontracker.ui.components
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -36,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.getSelectedDate
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +41,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,13 +57,21 @@ import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.typography
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.example.nutritiontracker.ui.utils.DatePickerHolder
+import com.example.nutritiontracker.ui.utils.createDatePicker
+import com.example.nutritiontracker.ui.utils.currentLocalDate
+import com.example.nutritiontracker.ui.utils.formatDate
+import com.example.nutritiontracker.ui.utils.formatWith
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.format
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlin.reflect.KProperty1
+import kotlin.time.ExperimentalTime
 import androidx.compose.material3.DatePicker as M3DatePicker
 
 object DatePickerDefaults {
@@ -82,63 +88,51 @@ object DatePickerDefaults {
     }
 }
 
-private data class DatePickerHolder(
-    val year: String,
-    val month: String,
-    val day: String,
-    val dayName: String,
-    val yyMMDD: String,
-)
 
-const val displayFormatter = "yyyy-MMMM-dd-EEEE"
-const val serviceFormatter = "yyyy-MM-dd"
-
-private fun formatDate(
-    formatter: String = displayFormatter,
-    locale: Locale = Locale.forLanguageTag("id-ID")
-): DateTimeFormatter {
-    return DateTimeFormatter.ofPattern(formatter, locale)
-}
-
-private fun LocalDate.createDatePicker(): DatePickerHolder {
-    val currentDateyyMMDD = this.format(formatDate(serviceFormatter))
-    val formattedDate = this.format(formatDate(displayFormatter)).split("-")
-    return DatePickerHolder(
-        year = formattedDate[0],
-        month = formattedDate[1],
-        day = formattedDate[2],
-        dayName = formattedDate[3],
-        yyMMDD = currentDateyyMMDD
-    )
-}
-
-fun nowYyyyMMDD(): String {
-    return Instant.now().atZone(ZoneId.systemDefault()).toLocalDate()
-        .format(formatDate(serviceFormatter))
-}
-
+@OptIn(kotlin.time.ExperimentalTime::class)
 private fun String.toMillisEpoch(): Long? {
     return try {
         LocalDate.parse(this)
-            .atStartOfDay(ZoneOffset.UTC)
-            .toInstant()
-            .toEpochMilli()
+            .atStartOfDayIn(TimeZone.UTC)
+            .toEpochMilliseconds()
     } catch (_: Exception) {
         null
     }
 }
 
+
 @Composable
 private fun rememberDateBuild(
     year: Int = 2026,
-    month: Int = 1,
 ): List<DatePickerHolder> {
-    return remember(year, month) {
-        LocalDate.of(year, month, 1)
-            .datesUntil(LocalDate.of(year + 1, month, 1))
-            .map { it.createDatePicker() }
-            .toList()
+    return remember(year) {
+        val start = LocalDate(year, 1, 1)
+        val end = LocalDate(year + 1, 1, 1)
+        val datesList = mutableListOf<DatePickerHolder>()
+        var curr = start
+        while (curr < end) {
+            datesList.add(curr.createDatePicker())
+            curr = curr.plus(DatePeriod(days = 1))
+        }
+        datesList
     }
+}
+
+
+@Composable
+private fun rememberDateBuild(
+    /**
+     * @param initialDate the String used ISO(yyyy-MM-dd)
+     */
+    initialDate: String,
+): List<DatePickerHolder> {
+    if (initialDate.isEmpty()) return emptyList()
+
+    val date = initialDate.split("-")
+    val year = date.getOrNull(0)?.toIntOrNull() ?: 2026
+    return rememberDateBuild(
+        year = year,
+    )
 }
 
 private val DatePickerHolderSaver = listSaver<DatePickerHolder, Any>(
@@ -156,39 +150,57 @@ private val DatePickerHolderSaver = listSaver<DatePickerHolder, Any>(
     }
 )
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun DatePicker(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues.Zero,
     onDateChanged: (String) -> Unit = {},
-    year: Int = 2026,
-    month: Int = 1,
+    initialValue: String = currentLocalDate().formatWith(),
 ) {
-    val dates = rememberDateBuild(year = year, month = month)
+    val dates = rememberDateBuild(initialValue)
+    var hasInitialized by remember { mutableStateOf(false) }
+    val currentDates by rememberUpdatedState(dates)
     val listState = rememberLazyListState()
     val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
     var selectedDate by rememberSaveable(stateSaver = DatePickerHolderSaver) {
         mutableStateOf(
-            Instant.now().atZone(ZoneId.systemDefault()).toLocalDate().createDatePicker()
+            initialValue.createDatePicker()
         )
     }
-    val trackedMonth = rememberSaveable(selectedDate, stateSaver = DatePickerHolderSaver) {
+    val trackedMonth = rememberSaveable(stateSaver = DatePickerHolderSaver) {
         mutableStateOf(selectedDate)
     }
 
-    LaunchedEffect(Unit) {
-        val firstDateIndex = dates.indexOfFirst { selectedDate == it }
-        if (firstDateIndex != -1) {
-            listState.scrollToItem(firstDateIndex)
+
+    LaunchedEffect(initialValue, dates) {
+        val scrollToItem: suspend (Int) -> Unit = scrollToItem@{ index: Int ->
+            if (index == -1) return@scrollToItem
+            this.launch {
+                if (hasInitialized) {
+                    listState.animateScrollToItem(index)
+                } else {
+                    listState.scrollToItem(index)
+                }
+            }
         }
 
-        snapshotFlow { listState.isScrollInProgress }
-            .collect { isScrolling ->
-                if (!isScrolling) {
-                    val currentDate = dates.getOrNull(listState.firstVisibleItemIndex)
-                    currentDate?.let {
-                        trackedMonth.value = it
-                    }
+        val dateHolder = initialValue.createDatePicker()
+        selectedDate = dateHolder
+        trackedMonth.value = dateHolder
+        val index = dates.indexOfFirst { it.yyMMDD == dateHolder.yyMMDD }
+
+        if (!hasInitialized) {
+            hasInitialized = true
+        }
+        scrollToItem(index)
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .collect { index ->
+                currentDates.getOrNull(index)?.let { currentDate ->
+                    trackedMonth.value = currentDate
                 }
             }
     }
@@ -259,24 +271,36 @@ fun DatePicker(
             contentPadding = contentPadding,
             flingBehavior = snapFlingBehavior,
         ) {
-            items(dates) { date ->
+            items(
+                items = dates,
+                key = { date -> date.yyMMDD }
+            ) { date ->
                 DateTimePickerCard(
                     dayName = date.dayName,
                     day = date.day,
                     monthName = date.month.take(3),
                     onTap = {
                         selectedDate = date
+                        trackedMonth.value = date
                         onDateChanged(date.yyMMDD)
                     },
-                    isActive = selectedDate == date
+                    isActive = selectedDate.yyMMDD == date.yyMMDD
                 )
             }
         }
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
-@OptIn(ExperimentalMaterial3Api::class)
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+private fun Long.toLocalDateString(): String {
+    return kotlin.time.Instant.fromEpochMilliseconds(this)
+        .toLocalDateTime(TimeZone.UTC)
+        .date
+        .toString()
+}
+
+@OptIn(ExperimentalMaterial3Api::class, kotlin.time.ExperimentalTime::class)
 @Composable
 fun <T : Any> DatePickerField(
     fieldName: KProperty1<T, String>,
@@ -287,17 +311,19 @@ fun <T : Any> DatePickerField(
     val formBuilder = currentForm<T>()
     val datePickerState = rememberDatePickerState()
 
+    val selectedDateString = remember(datePickerState.selectedDateMillis) {
+        datePickerState.selectedDateMillis?.toLocalDateString()
+    }
+
     val existingField = remember {
         formBuilder.getField(fieldName)?.copy(
-            initialValue = datePickerState.getSelectedDate()?.toString() ?: Instant.now()
-                .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+            initialValue = selectedDateString ?: currentLocalDate().formatWith()
         ) ?: FieldProperties(validator = listOf())
     }
 
     val isDirty = remember {
         derivedStateOf {
-            (existingField.state.value != datePickerState.getSelectedDate()
-                .toString()) && datePickerState.getSelectedDate() != null
+            (existingField.state.value != selectedDateString) && selectedDateString != null
         }
     }
 
@@ -335,8 +361,8 @@ fun <T : Any> DatePickerField(
                     Button(
                         enabled = isDirty.value,
                         onClick = {
-                            datePickerState.getSelectedDate()?.let { selectedDateState ->
-                                existingField.onValueStateChange(selectedDateState.toString())
+                            selectedDateString?.let { selectedDateState ->
+                                existingField.onValueStateChange(selectedDateState)
                                 showDatePicker = false
                             }
                         }) { Text("Submit") }

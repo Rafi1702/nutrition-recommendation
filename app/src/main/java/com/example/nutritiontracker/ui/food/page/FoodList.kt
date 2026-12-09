@@ -1,9 +1,7 @@
 package com.example.nutritiontracker.ui.food.page
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,17 +16,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -40,11 +40,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -60,13 +59,14 @@ import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.Food
 import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.ui.ListPagingSection
+import com.example.nutritiontracker.ui.components.MealTypeSelectionChip
 import com.example.nutritiontracker.ui.components.MultiSelectOptions
 import com.example.nutritiontracker.ui.components.SelectableItem
 import com.example.nutritiontracker.ui.components.SelectableItemsWrapper
 import com.example.nutritiontracker.ui.components.SelectableState
-import com.example.nutritiontracker.ui.components.SelectionChip
 import com.example.nutritiontracker.ui.components.SelectionMode
 import com.example.nutritiontracker.ui.components.label
+import com.example.nutritiontracker.ui.components.rememberAnimatedState
 import com.example.nutritiontracker.ui.components.rememberSelectableState
 import com.example.nutritiontracker.ui.food.components.FoodCard
 import com.example.nutritiontracker.ui.food.model.FoodUiState
@@ -76,11 +76,9 @@ import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.extended
 import com.example.nutritiontracker.ui.theme.typography
-import com.example.nutritiontracker.ui.utils.composable.MutationEffect
 import com.example.nutritiontracker.ui.utils.composable.MutationState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +89,6 @@ fun FoodListPage(
 ) {
 
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
-
 
     val selectedMealType = remember { mutableStateMapOf<MealType, List<Int>>() }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -112,9 +109,12 @@ fun FoodListPage(
             when (mutationState) {
                 is MutationState.Error -> {
                     if (selectableState.selectionMode == SelectionMode.SINGLE) {
-                        snackBarState.showSnackbar(message = mutationState.error.message ?: "Unknown")
+                        snackBarState.showSnackbar(
+                            message = mutationState.error.message ?: "Unknown"
+                        )
                     }
                 }
+
                 is MutationState.Success<*> -> {
                     if (selectableState.selectionMode == SelectionMode.BULK) {
                         showBottomSheet = false
@@ -122,6 +122,7 @@ fun FoodListPage(
                     }
                     snackBarState.showSnackbar(addFoodsToConsumeLogSuccessMessage)
                 }
+
                 else -> return@collectLatest
             }
         }
@@ -138,14 +139,7 @@ fun FoodListPage(
                 Text(stringResource(R.string.see_selected_items))
             }
         },
-        header = {
-            FoodListHeader(
-                selectableState.selectionMode,
-                onSelectionModeChanged = { newSelectionMode ->
-                    selectableState.onSelectionModeChange(newSelectionMode)
-                })
-        }) {
-
+    ) {
         LaunchedEffect(selectableState.isSelectableMode, selectableState.items) {
             onSelectedFoodPicked(selectableState.items.isNotEmpty() && selectableState.isSelectableMode)
         }
@@ -272,11 +266,10 @@ fun FoodListMealSelections(
         initialSelectedValues = selectedMeals,
         onValuesChanged = onMealsChanged
     ) { mealType, selected ->
-        SelectionChip(
+        MealTypeSelectionChip(
+            mealType = mealType,
             selected = selected
-        ) {
-            Text(mealType.label)
-        }
+        )
     }
 }
 
@@ -286,18 +279,36 @@ fun FoodListHeader(
     selectionMode: SelectionMode,
     onSelectionModeChanged: (SelectionMode) -> Unit = {}
 ) {
-    Column {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.m, vertical = Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
-            Column {
+            Surface(
+                shape = CircleShape,
+                color = colorScheme.primaryContainer,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = colorScheme.primary
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Text(
                     text = "Selection Mode",
-                    style = typography.titleMedium.copy(
+                    style = typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onSurface
                     )
@@ -309,12 +320,54 @@ fun FoodListHeader(
                     )
                 )
             }
+        }
 
-            SelectionModeDropdown(
-                selectionMode = selectionMode
-            ) { newMode ->
-                onSelectionModeChanged(newMode)
-            }
+        SelectionModeDropdown(
+            selectionMode = selectionMode,
+            onSelectionModeChange = onSelectionModeChanged
+        )
+    }
+}
+
+@Composable
+fun FoodListHeaderSection(
+    selectionMode: SelectionMode,
+    selectedMeals: List<MealType>,
+    onSelectionModeChange: (SelectionMode) -> Unit,
+    onMealsChanged: (List<MealType>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.s, vertical = Spacing.xs),
+        shape = RoundedCornerShape(16.dp),
+        color = colorScheme.surface,
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs)
+        ) {
+            FoodListHeader(
+                selectionMode = selectionMode,
+                onSelectionModeChanged = onSelectionModeChange
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = Spacing.m),
+                thickness = 1.dp,
+                color = colorScheme.outlineVariant.copy(alpha = 0.3f)
+            )
+
+            FoodListMealSelections(
+                selectedMeals = selectedMeals,
+                onMealsChanged = onMealsChanged
+            )
         }
     }
 }
@@ -326,6 +379,7 @@ fun FoodList(
     selectableState: SelectableState<Food>,
     selectedMeals: List<MealType> = emptyList(),
     selectedMealType: MealType = MealType.UNSPECIFIED,
+    isHeaderSticky: Boolean = true,
     onMealsChanged: (List<MealType>) -> Unit = {},
     onSelectableModeItemClick: (Int) -> Unit = {},
     onAddFoodToConsumeLogs: (food: Food, mealType: MealType) -> Unit = { _, _ -> },
@@ -337,15 +391,19 @@ fun FoodList(
         paddingValues = PaddingValues(bottom = Spacing.m),
         pagingItems = foodLazyItems,
         itemKey = { foodStateHolder -> foodStateHolder.food.id },
-        headerProps = (false to {
-            FoodListMealSelections(
+        headerProps = isHeaderSticky to {
+            FoodListHeaderSection(
+                selectionMode = selectableState.selectionMode,
                 selectedMeals = selectedMeals,
+                onSelectionModeChange = { newMode ->
+                    selectableState.onSelectionModeChange(newMode)
+                },
                 onMealsChanged = onMealsChanged
             )
-        }),
+        },
         initialDataError = {
             Text(stringResource(R.string.initial_data_error))
-        }) { foodStateHolder ->
+        }) { _, foodStateHolder ->
         SelectableItem(
             item = foodStateHolder.food,
             selectableState = selectableState,
@@ -377,8 +435,7 @@ internal fun SelectionModeDropdown(
     onSelectionModeChange: (SelectionMode) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val rotation = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    val animatedState = rememberAnimatedState()
     var surfaceWidth by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
 
@@ -389,13 +446,8 @@ internal fun SelectionModeDropdown(
     ) {
         Surface(
             onClick = {
-                scope.launch {
-                    rotation.animateTo(
-                        targetValue = 180f,
-                        animationSpec = tween(100, easing = LinearEasing)
-                    )
-                    expanded = true
-                }
+                animatedState.onClick.invoke()
+                expanded = true
             },
             shape = RoundedCornerShape(12.dp),
             color = colorScheme.surfaceVariant,
@@ -422,50 +474,49 @@ internal fun SelectionModeDropdown(
                     contentDescription = "selection_mode_dropdown_icon",
                     modifier = Modifier
                         .size(18.dp)
-                        .rotate(rotation.value)
+                        .rotate(animatedState.degrees)
                 )
             }
         }
 
         DropdownMenu(
-            modifier = Modifier.width(surfaceWidth),
+            modifier = Modifier
+                .width(surfaceWidth)
+                .background(colorScheme.surfaceVariant, RoundedCornerShape(8.dp)),
             expanded = expanded,
             onDismissRequest = {
-                scope.launch {
-                    rotation.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(100, easing = LinearEasing)
-                    )
-                }
+                animatedState.onClick.invoke()
                 expanded = false
             }
         ) {
-            DropdownMenuItem(
-                text = { Text(stringArrayResource(R.array.selection_mode_array)[0]) },
+            com.example.nutritiontracker.ui.food.components.DropdownMenuItem(
+                label = stringArrayResource(R.array.selection_mode_array)[0],
+                selected = selectionMode == SelectionMode.SINGLE,
                 onClick = {
                     onSelectionModeChange(SelectionMode.SINGLE)
-                    scope.launch {
-                        rotation.animateTo(
-                            targetValue = 0f,
-                            animationSpec = tween(100, easing = LinearEasing)
-                        )
-                    }
+                    animatedState.onClick.invoke()
                     expanded = false
                 }
             )
-            DropdownMenuItem(
-                text = { Text(stringArrayResource(R.array.selection_mode_array)[1]) },
+
+            com.example.nutritiontracker.ui.food.components.DropdownMenuItem(
+                label = stringArrayResource(R.array.selection_mode_array)[1],
+                selected = selectionMode == SelectionMode.BULK,
                 onClick = {
                     onSelectionModeChange(SelectionMode.BULK)
-                    scope.launch {
-                        rotation.animateTo(
-                            targetValue = 0f,
-                            animationSpec = tween(100, easing = LinearEasing)
-                        )
-                    }
+                    animatedState.onClick.invoke()
                     expanded = false
                 }
             )
         }
     }
+}
+
+
+@Composable
+private fun Modifier.selectedDropdownItemShape(selected: Boolean) = composed {
+    if (selected) this.background(
+        colorScheme.onSurfaceVariant,
+        RoundedCornerShape(8.dp)
+    ) else this
 }

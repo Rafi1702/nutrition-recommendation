@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringArrayResource
@@ -38,6 +39,11 @@ import androidx.compose.ui.unit.dp
 import com.example.nutritiontracker.R
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
+
+data class ItemMutationsState<out T>(
+    val data: T,
+    val isLoading: Boolean,
+)
 
 enum class SelectionMode(val index: Int) {
     SINGLE(0),
@@ -60,9 +66,7 @@ class SelectableState<T : Any>(
     val selectionMode get() = selectionModeState.value
 
     val items get() = _items.value
-    val isSelectableMode: Boolean by derivedStateOf {
-        selectionModeState.value == SelectionMode.BULK && _items.value.isNotEmpty()
-    }
+    val isSelectableMode get() = selectionModeState.value == SelectionMode.BULK && items.isNotEmpty()
     val itemCount get() = _items.value.size
 
     val isDirty: Boolean by derivedStateOf { _items.value != initialValue }
@@ -70,7 +74,7 @@ class SelectableState<T : Any>(
 
     fun onSelectionModeChange(selectionMode: SelectionMode) {
         selectionModeState.value = selectionMode
-        if(selectionMode == SelectionMode.SINGLE){
+        if (selectionMode == SelectionMode.SINGLE) {
             _items.value = emptySet()
         }
     }
@@ -241,31 +245,59 @@ fun <T : Any> SelectableItemsWrapper(
 }
 
 @Composable
+fun <T : Any> Modifier.selectableItem(
+    selectableState: SelectableState<T>,
+    item: T,
+    selectedColor: Color = colorScheme.primaryContainer,
+    enableLongClick: Boolean = true,
+    /**
+     * @param additionalCondition this is for special case if the selectable state
+     * need to surpass the selectable mode condition
+     */
+    additionalCondition: Boolean = true,
+    onItemClick: ((T) -> Unit)? = null
+): Modifier {
+    return this
+        .combinedClickable(
+            interactionSource = null,
+            indication = null,
+            onLongClick = {
+                if (enableLongClick) {
+                    selectableState.toggleSelectableMode(item)
+                }
+            },
+            onClick = {
+                onItemClick?.invoke(item)
+                if (selectableState.isSelectableMode || additionalCondition) {
+                    selectableState.addItems(item)
+                }
+            }
+        )
+        .background(if (selectableState.items.contains(item)) selectedColor else Color.Unspecified)
+}
+
+@Composable
 fun <T : Any> SelectableItem(
     modifier: Modifier = Modifier,
     item: T,
     selectableState: SelectableState<T>,
     enableLongClick: Boolean = true,
+    /**
+     * @param onItemClick in case the parent/caller need hoisting the state
+     */
     onItemClick: (T) -> Unit = {},
     itemContent: @Composable (isSelected: Boolean) -> Unit,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                interactionSource = null,
-                indication = null,
-                onLongClick = {
-                    if (enableLongClick) {
-                        selectableState.toggleSelectableMode(item)
-                    }
-                },
-                onClick = {
-                    selectableState.addItems(item)
-                    onItemClick(item)
-                }
-            )
-            .background(if (selectableState.items.contains(item)) colorScheme.primaryContainer else Color.Unspecified)
+            .selectableItem(
+                selectableState = selectableState,
+                item = item,
+                selectedColor = colorScheme.primaryContainer,
+            ) {
+                onItemClick(item)
+            }
     ) {
         itemContent(selectableState.items.contains(item))
     }

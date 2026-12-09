@@ -4,12 +4,15 @@ import androidx.paging.PagingData
 import com.example.nutritiontracker.data.model.consumelog.ConsumeLogRequestDto
 import com.example.nutritiontracker.data.model.consumelog.ConsumeMealRequestDto
 import com.example.nutritiontracker.data.model.consumelog.toConsumeLog
+import com.example.nutritiontracker.data.model.consumelog.toGroupedConsumeLog
 import com.example.nutritiontracker.data.remote.ConsumeLogRemoteDataSource
 import com.example.nutritiontracker.data.utils.CursorPaginateQuery
 import com.example.nutritiontracker.data.utils.ITEMS_LIMIT
+import com.example.nutritiontracker.data.utils.PageCursor
 import com.example.nutritiontracker.data.utils.defaultPagerCreation
 import com.example.nutritiontracker.data.utils.safeCall
 import com.example.nutritiontracker.domain.model.ConsumeLog
+import com.example.nutritiontracker.domain.model.GroupedConsumeLog
 import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.domain.repository.ConsumeLogRepository
 import kotlinx.coroutines.flow.Flow
@@ -18,11 +21,6 @@ import javax.inject.Inject
 class ConsumeLogRepositoryImpl @Inject constructor(
     private val consumeLogRemoteDataSource: ConsumeLogRemoteDataSource
 ) : ConsumeLogRepository {
-
-    override fun getConsumeLog(currentTime: String): Flow<PagingData<ConsumeLog>> {
-        throw NotImplementedError()
-    }
-
     override suspend fun addFoodsToConsumeLog(
         meals: Map<MealType, List<Int>>,
         consumedAt: String
@@ -47,12 +45,26 @@ class ConsumeLogRepositoryImpl @Inject constructor(
     }
 
     override fun getPersonalConsumeLog(
-        mealType: MealType,
-        consumedAt: String
+        consumedAt: String?,
+        startDate: String?,
+        endDate: String?,
+        groupBy: String?
     ): Flow<PagingData<ConsumeLog>> {
+        TODO("Not yet implemented")
+    }
+
+    override fun getGroupedPersonalConsumeLog(
+        consumedAt: String?,
+        startDate: String?,
+        endDate: String?,
+        groupBy: String?,
+        mealType: MealType,
+    ): Flow<PagingData<GroupedConsumeLog>> {
         return defaultPagerCreation(
+            initialCursor = PageCursor.Cursor(value = null),
+            networkCallDelay = 500,
             ioCall = { cursor ->
-                consumeLogRemoteDataSource.getConsumeLog(
+                consumeLogRemoteDataSource.getGroupedPersonalConsumeLogs(
                     buildMap {
                         putAll(
                             CursorPaginateQuery(
@@ -60,13 +72,20 @@ class ConsumeLogRepositoryImpl @Inject constructor(
                                 limit = ITEMS_LIMIT
                             ).toMap()
                         )
-                        put("meal_type", mealType.ordinal)
-//                        put("consumed_at", consumedAt)
+                        groupBy?.let {
+                            put("group_by", groupBy)
+                        }
+                        startDate?.let {
+                            put("start_date", startDate)
+                        }
+                        endDate?.let {
+                            put("end_date", endDate)
+                        }
                     }
                 )
             },
             mapToData = { json ->
-                json.toConsumeLog()
+                json.toGroupedConsumeLog()
             }
         )
     }
@@ -78,13 +97,8 @@ class ConsumeLogRepositoryImpl @Inject constructor(
         return safeCall {
             consumeLogRemoteDataSource.getPersonalConsumeLogs(
                 buildMap {
-                    putAll(
-                        CursorPaginateQuery(
-                            limit = 3
-                        ).toMap()
-                    )
                     put("meal_type", mealType.ordinal)
-//                    put("consumed_at", consumedAt)
+                    put("consumed_at", consumedAt)
                 }
             )
         }.fold(

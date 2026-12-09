@@ -1,19 +1,32 @@
 package com.example.nutritiontracker.ui
 
 import android.util.Log
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -26,16 +39,19 @@ import com.example.nutritiontracker.domain.model.UserProfileData
 import com.example.nutritiontracker.domain.model.UserProfileWithAllergens
 import com.example.nutritiontracker.domain.usecase.user_profile.GetUserProfileWithAllergensUseCase
 import com.example.nutritiontracker.ui.authentication.page.AuthPath
+import com.example.nutritiontracker.ui.components.LoadingLottieAnimation
 import com.example.nutritiontracker.ui.home.page.HomePath
 import com.example.nutritiontracker.ui.profile.page.ProfileNav
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
 import com.example.nutritiontracker.ui.theme.Spacing
+import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.typography
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.ConnectException
 import javax.inject.Inject
@@ -72,13 +88,12 @@ class EntryScreenViewModel @Inject constructor(
             _entryNavigationState.update { EntryScreenUiState.Initial }
             val (accessToken, refreshToken) = localTokenDataSource.getUserToken()
 
-            delay(3000)
             if (accessToken == null || refreshToken == null) {
                 return@launch _entryNavigationState.update { EntryScreenUiState.Navigate(AuthPath.AUTH) }
             }
 
             val userProfile = getUserProfileWithAllergensUseCase()
-
+            delay(3000L)
             userProfile.fold(
                 onSuccess = { profileWithAllergens ->
                     profileWithAllergens?.let {
@@ -159,7 +174,7 @@ fun EntryScreen(
             }
 
             else -> {
-                CircularProgressIndicator()
+                EntryLoading()
             }
         }
     }
@@ -170,5 +185,60 @@ fun EntryScreen(
 private fun EntryScreenError() {
     NutritionTrackerTheme {
         EntryScreen(EntryScreenUiState.Error(ConnectException("...")))
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+private fun EntryLoading() {
+
+    var textDot by remember { mutableStateOf("") }
+    var clearing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            while (isActive) {
+                delay(500L)
+                if (!clearing) {
+                    textDot += "."
+                    if (textDot.length >= 3) {
+                        clearing = true
+                    }
+                } else {
+                    textDot = textDot.dropLast(1)
+                    if (textDot.isEmpty()) {
+                        clearing = false
+                    }
+                }
+            }
+            delay(300L)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .background(
+                colorScheme.inverseSurface.copy(alpha = .7f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .size(96.dp),
+
+        ) {
+        Column(
+            modifier = Modifier
+                .padding(Spacing.s)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xxs, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LoadingLottieAnimation(resId = R.raw.entry_loading, modifier = Modifier.size(48.dp))
+            Text(
+                "Loading$textDot",
+                style = typography.labelMedium.copy(color = colorScheme.surface),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

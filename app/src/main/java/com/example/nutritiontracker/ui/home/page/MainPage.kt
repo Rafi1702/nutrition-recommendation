@@ -1,7 +1,7 @@
 package com.example.nutritiontracker.ui.home.page
 
-import android.util.Log
-import androidx.activity.compose.BackHandler
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,12 +47,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.nutritiontracker.data.model.consumelog.toMealType
 import com.example.nutritiontracker.domain.model.MealType
-import com.example.nutritiontracker.ui.components.nowYyyyMMDD
+import com.example.nutritiontracker.ui.consumelog.page.ConsumeLogDetail
+import com.example.nutritiontracker.ui.consumelog.page.ConsumeLogNav
+import com.example.nutritiontracker.ui.consumelog.viewmodel.ConsumeLogDetailViewModel
 import com.example.nutritiontracker.ui.food.page.FoodListPage
 import com.example.nutritiontracker.ui.food.page.FoodPath
-import com.example.nutritiontracker.ui.food.page.FoodRecommendationsPage
 import com.example.nutritiontracker.ui.food.viewmodel.FoodListViewModel
-import com.example.nutritiontracker.ui.food.viewmodel.FoodRecommendationViewModel
 import com.example.nutritiontracker.ui.home.components.DialogEvent
 import com.example.nutritiontracker.ui.home.components.FoodSelectionConfirmation
 import com.example.nutritiontracker.ui.profile.page.ProfileNav
@@ -66,8 +66,11 @@ import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.screenSize
 import com.example.nutritiontracker.ui.utils.composable.AssistedUserViewModel
 import com.example.nutritiontracker.ui.utils.composable.NavigationListener
+import com.example.nutritiontracker.ui.utils.   currentLocalDate
+import com.example.nutritiontracker.ui.utils.formatWith
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.time.ExperimentalTime
 import androidx.compose.material3.NavigationBarItem as M3NavigationBarItem
 
 data class DrawerRequirementProps(
@@ -75,24 +78,24 @@ data class DrawerRequirementProps(
     val coroutineScope: CoroutineScope,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@RequiresApi(Build.VERSION_CODES.O)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Preview
 @Composable
 fun MainPage(
     modifier: Modifier = Modifier,
     onNavigateToConsumeLogDetail: () -> Unit = {},
     onNavigateToRecommendedFoodList: () -> Unit = {},
-    onNavigateBack: () -> Unit = {},
 ) {
     val isPreview = LocalInspectionMode.current
-    val user = LocalUserProfile.current.value
-    Log.d("[USER]", "$user")
-    BackHandler { onNavigateBack() }
+
     val bottomBarNavController: NavHostController? = when {
         isPreview -> null
         screenSize == ScreenSize.MOBILE -> rememberNavController()
         else -> null
     }
+
+    var pickedDate by remember { mutableStateOf(currentLocalDate().formatWith()) }
 
     when (screenSize) {
         ScreenSize.MOBILE -> {
@@ -101,6 +104,8 @@ fun MainPage(
                 bottomNavController = bottomBarNavController,
                 onNavigateToConsumeLogDetail = onNavigateToConsumeLogDetail,
                 onNavigateToRecommendedFoodList = onNavigateToRecommendedFoodList,
+                onPickedDateChanged = { pickedDate = it },
+                pickedDate = pickedDate,
             )
         }
 
@@ -127,18 +132,24 @@ fun MainPage(
                     bottomNavController = bottomBarNavController,
                     drawerProps = drawerRequirementProps,
                     onNavigateToConsumeLogDetail = onNavigateToConsumeLogDetail,
-                    onNavigateToRecommendedFoodList = onNavigateToRecommendedFoodList
+                    onNavigateToRecommendedFoodList = onNavigateToRecommendedFoodList,
+                    onPickedDateChanged = { pickedDate = it },
+                    pickedDate = pickedDate,
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalTime::class)
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun MainScaffold(
     modifier: Modifier = Modifier,
     bottomNavController: NavHostController? = null,
     drawerProps: DrawerRequirementProps? = null,
+    pickedDate: String = currentLocalDate().formatWith(),
+    onPickedDateChanged: (String) -> Unit = {},
     onNavigateToConsumeLogDetail: () -> Unit = {},
     onNavigateToRecommendedFoodList: () -> Unit = {}
 ) {
@@ -146,7 +157,7 @@ private fun MainScaffold(
     //This state passed to FoodList composable (not ViewModel)
     var isSelectedFoodsNotEmpty by remember { mutableStateOf<Boolean?>(null) }
     var pendingRoute by remember { mutableStateOf<String?>(null) }
-    val pickedDate = remember { mutableStateOf(nowYyyyMMDD()) }
+
 
     val showFoodConfirmationDialog =
         isSelectedFoodsNotEmpty == true && pendingRoute != null
@@ -156,7 +167,7 @@ private fun MainScaffold(
             bottomNavController?.currentBackStackEntry?.destination?.route?.let { route ->
                 when {
                     route.startsWith(FoodPath.FOOD_LIST_BASE) -> FoodPath.createFoodListRoute(
-                        consumedAt = pickedDate.value,
+                        consumedAt = pickedDate,
                         mealType = MealType.UNSPECIFIED.label
                     )
 
@@ -167,7 +178,7 @@ private fun MainScaffold(
         val targetRoute = when {
             route.startsWith(FoodPath.FOOD_LIST_BASE) ->
                 FoodPath.createFoodListRoute(
-                    consumedAt = pickedDate.value,
+                    consumedAt = pickedDate,
                     mealType = MealType.UNSPECIFIED.label
                 )
 
@@ -216,10 +227,8 @@ private fun MainScaffold(
             bottomNavController = bottomNavController,
             onNavigateToConsumeLogDetail = onNavigateToConsumeLogDetail,
             showFoodConfirmationDialog = showFoodConfirmationDialog,
-            pickedDate = pickedDate.value,
-            onPickedDateChanged = { newDate ->
-                pickedDate.value = newDate
-            },
+            pickedDate = pickedDate,
+            onPickedDateChanged = onPickedDateChanged,
             confirmationDialogEvent = object : DialogEvent {
                 override fun onDismissRequest() {
                     pendingRoute = null
@@ -237,6 +246,8 @@ private fun MainScaffold(
     }
 }
 
+@OptIn(ExperimentalTime::class)
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun MainLayout(
     padding: PaddingValues = PaddingValues(Spacing.none),
@@ -245,7 +256,7 @@ private fun MainLayout(
     showFoodConfirmationDialog: Boolean? = null,
     isSelectedFoodsNotEmpty: Boolean? = null,
     confirmationDialogEvent: DialogEvent,
-    pickedDate: String = nowYyyyMMDD(),
+    pickedDate: String = currentLocalDate().formatWith(),
     onPickedDateChanged: (String) -> Unit = {},
     onSelectedFoodPicked: (Boolean) -> Unit = {},
     bottomNavController: NavHostController? = null,
@@ -263,10 +274,11 @@ private fun MainLayout(
                         startDestination = HomePath.HOME,
                         modifier = Modifier.padding(padding),
                     ) {
-                        composable(route = HomePath.HOME) {
+                        composable(MainNavigation.HOME.route) {
                             HomePage(
                                 onNavigateToRecommendedFoodList = onNavigateToRecommendedFoodList,
-                                onNavigateToConsumeLogDetail = onNavigateToConsumeLogDetail,
+
+                                pickedDate = pickedDate,
                                 onDateChanged = { date ->
                                     if (pickedDate != date) {
                                         onPickedDateChanged(date)
@@ -275,7 +287,7 @@ private fun MainLayout(
                             )
                         }
 
-                        composable(ProfileNav.USER_PROFILE) {
+                        composable(MainNavigation.USER_PROFILE.route) {
                             val userProfileViewModel =
                                 AssistedUserViewModel<UserProfileViewModel, UserProfileViewModel.Factory> { factory, userProfile ->
                                     factory.create(userProfile = userProfile)
@@ -283,14 +295,18 @@ private fun MainLayout(
                             UserProfilePageRoute(viewModel = userProfileViewModel)
                         }
 
-                        composable(route = FoodPath.FOOD_RECOMMENDATIONS) {
-                            val foodRecommendationViewModel: FoodRecommendationViewModel =
+                        composable(
+                            route = MainNavigation.CONSUME_LOG_LIST.route,
+                        ) {
+                            val consumeLogDetailViewModel: ConsumeLogDetailViewModel =
                                 hiltViewModel()
-                            FoodRecommendationsPage(viewModel = foodRecommendationViewModel)
+                            ConsumeLogDetail(
+                                viewModel = consumeLogDetailViewModel,
+                                onNavigateBack = {})
                         }
 
                         composable(
-                            route = FoodPath.FOOD_LIST_ROUTE,
+                            route = MainNavigation.FOOD_LIST.route,
                             arguments = listOf(
                                 navArgument("consumedAt") {
                                     type = NavType.StringType
@@ -309,7 +325,7 @@ private fun MainLayout(
                                 hiltViewModel<FoodListViewModel, FoodListViewModel.Factory>(
                                     creationCallback = { factory ->
                                         factory.create(
-                                            consumedAt = returnedConsumedAt ?: nowYyyyMMDD(),
+                                            consumedAt = returnedConsumedAt ?: currentLocalDate().formatWith(),
                                             mealType = returnedMealType?.toMealType()
                                                 ?: MealType.UNSPECIFIED
                                         )
@@ -345,6 +361,7 @@ private fun MainLayout(
                 Spacer(modifier = Modifier.weight(.5f))
                 HomePage(
                     modifier = Modifier.weight(2f),
+                    pickedDate = pickedDate
                 )
                 Spacer(modifier = Modifier.width(Spacing.m))
 
@@ -387,6 +404,12 @@ private fun AdaptiveTopBar(
         currentRoute == ProfileNav.USER_PROFILE -> TopAppBarComponents(title = {
             Text(
                 "Profile"
+            )
+        })
+
+        currentRoute == ConsumeLogNav.CONSUME_LIST -> TopAppBarComponents(title = {
+            Text(
+                "Consume Logs"
             )
         })
 
