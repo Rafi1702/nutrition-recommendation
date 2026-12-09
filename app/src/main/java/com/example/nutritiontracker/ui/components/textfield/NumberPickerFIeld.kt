@@ -3,10 +3,12 @@ package com.example.nutritiontracker.ui.components.textfield
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults.shape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.nutritiontracker.ui.components.FieldProperties
 import com.example.nutritiontracker.ui.components.FieldRegister
@@ -163,6 +169,7 @@ fun <T> IncrementerAndDecrementerAction(
 private fun <M : Any, T> NumberPickerFieldContent(
     modifier: Modifier = Modifier,
     fieldProperties: FieldProperties<T>? = null,
+    focusedBorderColor: Color = colorScheme.primary,
     state: NumberPickerState<T>,
     fieldName: KProperty1<M, T>,
     label: String,
@@ -178,7 +185,10 @@ private fun <M : Any, T> NumberPickerFieldContent(
     var textInput by remember { mutableStateOf(state.value.toString()) }
 
     LaunchedEffect(state.value) {
-        if (parseValue(textInput) != state.value || (textInput.isBlank() && state.value != parseValue(""))) {
+        if (parseValue(textInput) != state.value || (textInput.isBlank() && state.value != parseValue(
+                ""
+            ))
+        ) {
             textInput = state.value.toString()
         }
         existingField.onValueStateChange(state.value)
@@ -191,9 +201,18 @@ private fun <M : Any, T> NumberPickerFieldContent(
     ) {
 
         val currentValue = state.value
-        val hasError = existingField.errorMessage!= null
+        val hasError = existingField.errorMessage != null
         val isValidValue = existingField.validator.none { it.validate(currentValue) != null }
         val canDecrement = isDecrementEnabled && !hasError && isValidValue
+
+        val interactionSource = remember { MutableInteractionSource() }
+
+        val textFieldColors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = focusedBorderColor,
+            unfocusedBorderColor = colorScheme.outlineVariant.copy(alpha = 0.6f),
+            focusedLabelColor = focusedBorderColor,
+            unfocusedLabelColor = colorScheme.onSurfaceVariant
+        )
 
         TextFormField(
             modifier = modifier
@@ -207,54 +226,46 @@ private fun <M : Any, T> NumberPickerFieldContent(
                 textInput = filteredText
                 state.valueState.value = parseValue(filteredText)
             },
+            interactionSource = interactionSource,
             keyboardOption = KeyboardOptions(keyboardType = keyboardType),
             textStyle = typography.displaySmall.copy(
                 color = colorScheme.onSurface,
             ),
             decorationBox = { innerTextField ->
-                Surface(shape = RoundedCornerShape(Spacing.s)) {
-                    Column(
-                        modifier = Modifier.padding(vertical = Spacing.s, horizontal = Spacing.m),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xxs)
-                    ) {
-                        Text(label)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(modifier = Modifier.weight(2f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(2f)
-                                        .fillMaxHeight(),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    innerTextField()
-                                }
-
-                                unit?.let {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .weight(1f),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        Text(unit)
-                                    }
-                                }
-                            }
-                            IncrementerAndDecrementerAction(
-                                modifier = Modifier.weight(1f),
-                                state = state,
-                                isIncrementEnabled = isIncrementEnabled,
-                                isDecrementEnabled = canDecrement
-                            )
-                        }
-                    }
-                }
-            },
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = currentValue.toString(),
+                    innerTextField = innerTextField,
+                    enabled = true,
+                    singleLine = true,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interactionSource,
+                    colors = textFieldColors,
+                    label = { Text(label) },
+                    suffix = unit?.let {
+                        { Text(it) }
+                    },
+                    trailingIcon = {
+                        IncrementerAndDecrementerAction(
+                            state = state,
+                            isIncrementEnabled = isIncrementEnabled,
+                            isDecrementEnabled = canDecrement
+                        )
+                    },
+                    contentPadding = PaddingValues(
+                        vertical = Spacing.xl,
+                        horizontal = Spacing.xl
+                    ),
+                    container = {
+                        OutlinedTextFieldDefaults.Container(
+                            enabled = true,
+                            isError = hasError,
+                            interactionSource = interactionSource,
+                            colors = textFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                    },
+                )
+            }
         )
     }
 }
@@ -275,7 +286,6 @@ fun <M : Any> NumberPickerField(
 ) {
     NumberPickerFieldContent(
         modifier = modifier,
-        fieldProperties = fieldProperties,
         state = state,
         fieldName = fieldName,
         label = label,
@@ -311,7 +321,7 @@ fun <M : Any> NumberPickerField(
     }
 
     val state = rememberIntPickerState(initialValue = startValue, step = step)
-    val isDecEnabled = props?.let { it.isValid || it.errorMessage== null } ?: true
+    val isDecEnabled = props?.let { it.isValid || it.errorMessage == null } ?: true
 
     NumberPickerField(
         modifier = modifier,
@@ -369,7 +379,7 @@ fun <M : Any> NumberPickerField(
 
     val state = rememberDoublePickerState(initialValue = startValue, step = step)
     val props = existingField ?: fieldProperties
-    val isDecEnabled = props?.let { it.isValid || it.errorMessage== null } ?: true
+    val isDecEnabled = props?.let { it.isValid || it.errorMessage == null } ?: true
 
     NumberPickerField(
         modifier = modifier,
@@ -427,7 +437,7 @@ fun <M : Any> NumberPickerField(
 
     val state = rememberFloatPickerState(initialValue = startValue, step = step)
     val props = existingField ?: fieldProperties
-    val isDecEnabled = props?.let { it.isValid || it.errorMessage== null } ?: true
+    val isDecEnabled = props?.let { it.isValid || it.errorMessage == null } ?: true
 
     NumberPickerField(
         modifier = modifier,
@@ -485,7 +495,7 @@ fun <M : Any> NumberPickerField(
 
     val state = rememberLongPickerState(initialValue = startValue, step = step)
     val props = existingField ?: fieldProperties
-    val isDecEnabled = props?.let { it.isValid || it.errorMessage== null } ?: true
+    val isDecEnabled = props?.let { it.isValid || it.errorMessage == null } ?: true
 
     NumberPickerField(
         modifier = modifier,

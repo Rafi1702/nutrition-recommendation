@@ -1,6 +1,7 @@
 package com.example.nutritiontracker.ui.components.textfield
 
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ fun TextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     suffix: @Composable (() -> Unit)? = null,
     textStyle: TextStyle = LocalTextStyle.current,
+    interactionSource: MutableInteractionSource? = null,
     decorationBox: @Composable ((@Composable (() -> Unit)) -> Unit)? = null,
 
     ) {
@@ -76,12 +78,15 @@ fun TextField(
         backgroundColor
     }
 
+    val actualInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
+
     when {
         decorationBox != null -> {
             BasicTextField(
                 modifier = modifier,
                 value = value,
                 onValueChange = onValueChange,
+                interactionSource = actualInteractionSource,
                 textStyle = textStyle,
                 decorationBox = decorationBox,
                 minLines = minLines,
@@ -96,6 +101,7 @@ fun TextField(
                 onValueChange = onValueChange,
                 enabled = enabled,
                 modifier = modifier,
+                interactionSource = actualInteractionSource,
                 label = { label?.let { Text(text = label) } },
                 trailingIcon = trailingIcon,
                 suffix = suffix,
@@ -307,6 +313,7 @@ fun TextFormField(
     suffix: @Composable (() -> Unit)? = null,
     keyboardOption: KeyboardOptions = KeyboardOptions(),
     textStyle: TextStyle = LocalTextStyle.current,
+    interactionSource: MutableInteractionSource? = null,
     decorationBox: @Composable ((@Composable (() -> Unit)) -> Unit)? = null,
     minLines: Int = 1,
     maxLines: Int = 1,
@@ -329,6 +336,7 @@ fun TextFormField(
         trailingIcon = trailingIcon,
         keyboardOptions = keyboardOption,
         textStyle = textStyle,
+        interactionSource = interactionSource,
         enabled = enabled,
         maxLines = maxLines,
         minLines = minLines,
