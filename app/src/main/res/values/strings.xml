@@ -90,7 +90,7 @@
     <string name="success_add_to_consume_logs_message">Success add foods to consume logs</string>
 
     <!--  CONSUME LOG DETAIL -->
-    <string name="consume_log_analytics_daily_average_title">Daily Average</string>
+    <string name="consume_log_analytics_daily_average_title">Daily\u00A0Average</string>
     <string name="consume_log_analytics_consistency_title">Consistency</string>
-    <string name="consume_log_analytics_macro_target_title">Macro Target</string>
+    <string name="consume_log_analytics_macro_target_title">Macro\u00A0Target</string>
 </resources>

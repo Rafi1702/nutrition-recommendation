@@ -1,13 +1,11 @@
 package com.example.nutritiontracker.ui.consumelog.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -68,7 +66,11 @@ private fun PersonalAnalyticsContent(
     title: String,
     labelContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.SpaceAround,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically
@@ -84,10 +86,10 @@ private fun PersonalAnalyticsContent(
                 }
 
             }
-            Text(title, style = typography.titleSmall)
+            Text(title, style = typography.labelMedium)
         }
 
-        Spacer(modifier = Modifier.height(Spacing.xs))
+//        Spacer(modifier = Modifier.height(Spacing.xs))
 
         labelContent?.invoke(this)
     }

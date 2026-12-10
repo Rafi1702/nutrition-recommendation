@@ -8,31 +8,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,7 +70,6 @@ import com.example.nutritiontracker.ui.food.components.FoodCard
 import com.example.nutritiontracker.ui.theme.LocalSnackBarHost
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
-import com.example.nutritiontracker.ui.theme.extended
 import com.example.nutritiontracker.ui.theme.extendedColorScheme
 import com.example.nutritiontracker.ui.theme.typography
 import com.example.nutritiontracker.ui.utils.composable.MutationState
@@ -93,9 +79,9 @@ import com.example.nutritiontracker.ui.utils.composable.withStyle
 import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
 import com.example.nutritiontracker.ui.utils.toLocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlin.collections.set
 import kotlin.math.abs
 import kotlin.time.ExperimentalTime
 
@@ -250,22 +236,16 @@ internal fun PersonalConsumeList(
 
 
     val leadingItemText = { consumedAt: String ->
-        val parsedString = try {
+        val parsedDate = try {
             consumedAt.toLocalDate()
         } catch (_: Exception) {
             null
         }
 
-        parsedString?.let { _ ->
-            "Hari " + when {
-                listOf(
-                    parsedString.day == currentLocalDate().day,
-                    parsedString.month == currentLocalDate().month,
-                    parsedString.year == currentLocalDate().year,
-                ).all { it } -> "ini"
-
-                else -> "ke - ${abs(currentLocalDate().day - parsedString.day)}"
-            }
+        parsedDate?.let { date ->
+            val daysAgo = abs(currentLocalDate().daysUntil(date))
+            val dayNumber = selectedFilterValues - daysAgo
+            "Hari ke - $dayNumber"
         }
     }
 
@@ -352,7 +332,7 @@ fun GroupedConsumeLogItemTitle(
                 style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colorScheme.primary
             ) {
-                append("$leadingText\t\t")
+                append("$leadingText\n")
             }
             date?.let {
                 withStyle(
@@ -362,7 +342,7 @@ fun GroupedConsumeLogItemTitle(
                     append(date)
                 }
             }
-        })
+        }, modifier = Modifier.weight(1f))
 
         Chip(
             colors = FilledChipStyle.defaultColor().copy(
