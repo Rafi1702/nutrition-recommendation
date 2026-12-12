@@ -62,6 +62,8 @@ import com.example.nutritiontracker.ui.utils.createDatePicker
 import com.example.nutritiontracker.ui.utils.currentLocalDate
 import com.example.nutritiontracker.ui.utils.formatDate
 import com.example.nutritiontracker.ui.utils.formatWith
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -150,7 +152,7 @@ private val DatePickerHolderSaver = listSaver<DatePickerHolder, Any>(
     }
 )
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalTime::class, FlowPreview::class)
 @Composable
 fun DatePicker(
     modifier: Modifier = Modifier,
@@ -197,7 +199,7 @@ fun DatePicker(
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }
+        snapshotFlow { listState.firstVisibleItemIndex }.debounce(500)
             .collect { index ->
                 currentDates.getOrNull(index)?.let { currentDate ->
                     trackedMonth.value = currentDate
