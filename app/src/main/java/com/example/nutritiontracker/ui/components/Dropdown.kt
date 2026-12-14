@@ -55,8 +55,17 @@ data class DropdownSurfaceStyle(
 
 data class DropdownItemProps(
     val itemLabel: String,
+    /**
+     * @param autoClose each item can have unique behavior when the item pressed
+     * true: The dropdown is set to expanded false / close after the item pressed
+     * false : true: The dropdown is still expanded / opened after the item pressed
+     * */
     val autoClose: Boolean = true,
-    val onClick: (() -> Unit)? = null
+    /**
+     * @param String in case the parent need to control the latest state
+     * of the selected value
+     */
+    val onClick: ((String) -> Unit)? = null
 )
 
 
@@ -77,7 +86,7 @@ val DefaultDropdownSurfaceStyle: DropdownSurfaceStyle
 fun Dropdown(
     modifier: Modifier = Modifier,
     items: List<DropdownItemProps>,
-    selectedLabel: String,
+    selectedLabel: String? = null,
     surfaceStyle: DropdownSurfaceStyle = DefaultDropdownSurfaceStyle,
     prefixIcon: (@Composable () -> Unit)? = null,
     suffixIcon: (@Composable () -> Unit)? = null
@@ -87,8 +96,10 @@ fun Dropdown(
     val scope = rememberCoroutineScope()
     var surfaceWidth by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
+    var selectedLabel by remember { mutableStateOf(selectedLabel ?: items.first().itemLabel) }
+
     Box(
-        modifier = Modifier.onSizeChanged { size ->
+        modifier = modifier.onSizeChanged { size ->
             surfaceWidth = with(density) { size.width.toDp() }
         }
     ) {
@@ -152,10 +163,9 @@ fun Dropdown(
                     DropdownMenuItem(
                         text = { Text(props.itemLabel) },
                         onClick = {
-                            props.onClick?.let {
-                                it()
-                                expanded = !props.autoClose
-                            }
+                            selectedLabel = props.itemLabel
+                            expanded = !props.autoClose
+                            props.onClick?.invoke(selectedLabel)
                         }
                     )
                 }
@@ -166,7 +176,7 @@ fun Dropdown(
 
 @Preview(showBackground = true)
 @Composable
-fun Dropdown() {
+fun DropdownPreview() {
     Menu(
         menuItems = listOf(
             MenuItem(title = "Test"),
@@ -175,7 +185,7 @@ fun Dropdown() {
             MenuItem(title = "Test-3"),
         )
     ) {
-        Surface(modifier = Modifier.size(24.dp)){
+        Surface(modifier = Modifier.size(24.dp)) {
 
         }
     }

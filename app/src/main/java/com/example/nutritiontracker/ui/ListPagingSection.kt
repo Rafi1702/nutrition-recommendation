@@ -80,7 +80,7 @@ fun <T : Any> ListPagingSection(
 
         is LoadState.Error -> {
             // Show error state if initial fetch fails
-            Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 initialDataError?.let {
                     it(refreshState.error)
                 } ?: Text("Terjadi kesalahan memuat data.")

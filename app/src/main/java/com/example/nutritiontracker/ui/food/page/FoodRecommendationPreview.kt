@@ -7,7 +7,7 @@ import com.example.nutritiontracker.data.mocks.mockRecommendationFoods
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 internal fun FoodRecommendationsPreview() {
     val pagingData = PagingData.from(mockRecommendationFoods)

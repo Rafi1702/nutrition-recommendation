@@ -26,6 +26,7 @@ import com.example.nutritiontracker.ui.authentication.viewmodel.AuthenticationVi
 import com.example.nutritiontracker.ui.consumelog.page.ConsumeLogNav
 import com.example.nutritiontracker.ui.consumelog.page.consumeGraph
 import com.example.nutritiontracker.ui.food.page.FoodPath
+import com.example.nutritiontracker.ui.food.page.FoodRecommendationsPage
 import com.example.nutritiontracker.ui.home.page.HomePath
 import com.example.nutritiontracker.ui.home.page.MainPage
 import com.example.nutritiontracker.ui.profile.page.ProfileNav
@@ -121,6 +122,12 @@ fun AppNavigation(
                 }
 
                 consumeGraph(onNavigateBack = { navController.popBackStack() })
+
+                composable(
+                    route = FoodPath.FOOD_RECOMMENDATIONS
+                ){
+                    FoodRecommendationsPage()
+                }
             }
         }
     }
