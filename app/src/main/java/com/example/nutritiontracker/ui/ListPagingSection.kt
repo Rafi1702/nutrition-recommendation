@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -38,10 +39,143 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
+import com.example.nutritiontracker.ui.utils.composable.QueryState
 import kotlinx.coroutines.launch
 
 //The first value of header Props is isSticky
 typealias HeaderProps = Pair<Boolean, @Composable () -> Unit>
+
+
+@Composable
+fun ListSection(
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    valueSize: Int,
+    headerProps: HeaderProps? = null,
+    isAppending: Boolean = false,
+    itemContent: @Composable (Int) -> Unit,
+    key: (Int) -> Any,
+    contentPadding: PaddingValues = PaddingValues.Zero
+) {
+    LazyColumn(
+        modifier = modifier,
+        state = state,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+    ) {
+        // Render items
+        headerProps?.let { (isSticky, component) ->
+            if (isSticky) stickyHeader { Surface { component() } } else item { component() }
+        }
+        items(
+            count = valueSize,
+            key = key,
+        ) { index ->
+            itemContent.invoke(index)
+        }
+        // Append loading indicator at the bottom when loading more pages
+        if (isAppending) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.s),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun <T> ListSection(
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    headerProps: HeaderProps? = null,
+    queryState: QueryState<List<T>> = QueryState.Initial(),
+    itemContent: @Composable (Int, T) -> Unit,
+    emptyPlaceholder: (@Composable () -> Unit)? = null,
+    loadingPlaceholder: (@Composable () -> Unit)? = null,
+    initialPlaceholderItem: (@Composable () -> Unit)? = null,
+    errorPlaceholder: (@Composable () -> Unit)? = null,
+    key: ((Int, T) -> Any)? = null,
+    contentPadding: PaddingValues = PaddingValues.Zero,
+) {
+    when (queryState) {
+        is QueryState.Error -> {
+            (errorPlaceholder ?: {
+                Text("Err: ${queryState.error.message}")
+            }).invoke()
+
+        }
+
+        is QueryState.Initial -> {
+            if (queryState.initial != null) {
+                val values = queryState.initial
+                LazyColumn(
+                    modifier = modifier,
+                    state = state,
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m)
+                ) {
+                    itemsIndexed(
+                        values,
+                        key = key,
+                    ) { _, _ ->
+                        initialPlaceholderItem?.invoke()
+                    }
+
+                }
+            }
+        }
+
+        QueryState.Loading -> {
+            (loadingPlaceholder ?: {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.s),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }).invoke()
+        }
+
+        is QueryState.Success -> {
+            val values = queryState.data
+            if (values.isEmpty()) {
+                (emptyPlaceholder ?: {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Text("Empty Data", modifier = Modifier.align(Alignment.Center))
+                    }
+                }).invoke()
+            } else {
+                LazyColumn(
+                    modifier = modifier,
+                    state = state,
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m)
+                ) {
+                    // Render items
+                    headerProps?.let { (isSticky, component) ->
+                        if (isSticky) stickyHeader { Surface { component() } } else item { component() }
+                    }
+                    itemsIndexed(
+                        values,
+                        key = key
+                    ) { index, item ->
+                        if (item != null) {
+                            itemContent(index, item)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun <T : Any> ListPagingSection(
@@ -93,39 +227,51 @@ fun <T : Any> ListPagingSection(
                 if (pagingItems.itemCount < 1) {
                     emptyDataContent?.invoke() ?: Text("Tidak ada data ditemukan.")
                 } else {
-                    LazyColumn(
-                        modifier = modifier,
-                        state = state,
-                        contentPadding = paddingValues,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.m)
-                    ) {
-                        // Render items
-                        headerProps?.let { (isSticky, component) ->
-                            if (isSticky) stickyHeader { Surface { component() } } else item { component() }
-                        }
-                        items(
-                            count = pagingItems.itemCount,
-                            key = key,
-                        ) { index ->
+                    ListSection(
+                        isAppending = pagingItems.loadState.append is LoadState.Loading,
+                        valueSize = pagingItems.itemCount,
+                        key = key,
+                        headerProps = headerProps,
+                        itemContent = { index ->
                             val item = pagingItems[index]
                             if (item != null) {
                                 itemContent(index, item)
                             }
                         }
-                        // Append loading indicator at the bottom when loading more pages
-                        if (pagingItems.loadState.append is LoadState.Loading) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(Spacing.s),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator()
-                                }
-                            }
-                        }
-                    }
+                    )
+//                    LazyColumn(
+//                        modifier = modifier,
+//                        state = state,
+//                        contentPadding = paddingValues,
+//                        verticalArrangement = Arrangement.spacedBy(Spacing.m)
+//                    ) {
+//                        // Render items
+//                        headerProps?.let { (isSticky, component) ->
+//                            if (isSticky) stickyHeader { Surface { component() } } else item { component() }
+//                        }
+//                        items(
+//                            count = pagingItems.itemCount,
+//                            key = key,
+//                        ) { index ->
+//                            val item = pagingItems[index]
+//                            if (item != null) {
+//                                itemContent(index, item)
+//                            }
+//                        }
+//                        // Append loading indicator at the bottom when loading more pages
+//                        if (pagingItems.loadState.append is LoadState.Loading) {
+//                            item {
+//                                Box(
+//                                    modifier = Modifier
+//                                        .fillMaxWidth()
+//                                        .padding(Spacing.s),
+//                                    contentAlignment = Alignment.Center
+//                                ) {
+//                                    CircularProgressIndicator()
+//                                }
+//                            }
+//                        }
+//                    }
                     AnimatedVisibility(
                         visible = scrollToTopButtonVisible.value,
                         enter = fadeIn() + scaleIn(),
