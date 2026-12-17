@@ -2,11 +2,8 @@ package com.example.nutritiontracker.ui.food.page
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -25,13 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.RecommendationFood
-import com.example.nutritiontracker.ui.ListPagingSection
+import com.example.nutritiontracker.ui.ListSection
 import com.example.nutritiontracker.ui.components.Dropdown
 import com.example.nutritiontracker.ui.components.DropdownItemProps
 import com.example.nutritiontracker.ui.food.components.FoodCard
@@ -39,7 +36,9 @@ import com.example.nutritiontracker.ui.food.viewmodel.FoodRecommendationViewMode
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
 import com.example.nutritiontracker.ui.theme.typography
+import com.example.nutritiontracker.ui.utils.composable.QueryState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +56,7 @@ internal fun FoodRecommendationsPage(
     }) { innerPadding ->
         FoodRecommendationsContent(
             foodRecommendation = viewModel.foodsRecommendation,
+            foodRecommendationListState = viewModel.uiState,
             modifier = Modifier
                 .padding(innerPadding)
                 .padding(horizontal = Spacing.s)
@@ -87,9 +87,11 @@ enum class FoodRecommendationsFilter {
 @Composable
 internal fun FoodRecommendationsContent(
     modifier: Modifier = Modifier,
-    foodRecommendation: Flow<PagingData<RecommendationFood>>
+    foodRecommendation: Flow<PagingData<RecommendationFood>>,
+    foodRecommendationListState: StateFlow<QueryState<List<RecommendationFood>>>
 ) {
     val foodRecommendationLazyPagingItems = foodRecommendation.collectAsLazyPagingItems()
+    val foodRecommendationListItems = foodRecommendationListState.collectAsStateWithLifecycle()
 
     var selectedFilter by remember { mutableStateOf(FoodRecommendationsFilter.ALL) }
 
@@ -125,27 +127,8 @@ internal fun FoodRecommendationsContent(
             }
         }
 
-        ListPagingSection(
-            pagingItems = foodRecommendationLazyPagingItems,
-            initialDataError = { error ->
-                error.message?.let { Text(it, textAlign = TextAlign.Center) }
-            },
-            emptyDataContent = {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        "Food Recommendation is Empty",
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-            },
-            key = { index ->
-                val item = foodRecommendationLazyPagingItems[index]
-                if (item != null && item.food != null) {
-                    "food_${item.food.id}_$index"
-                } else {
-                    "placeholder_$index"
-                }
-            },
+        ListSection(
+            queryState = foodRecommendationListItems.value,
             itemContent = { _, item ->
                 item.food?.let { food ->
                     FoodCard(food = food)

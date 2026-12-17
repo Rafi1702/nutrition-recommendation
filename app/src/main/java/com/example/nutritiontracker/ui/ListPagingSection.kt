@@ -106,7 +106,9 @@ fun <T> ListSection(
     when (queryState) {
         is QueryState.Error -> {
             (errorPlaceholder ?: {
-                Text("Err: ${queryState.error.message}")
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Text("Err: ${queryState.error.message}", modifier = Modifier.align(Alignment.Center))
+                }
             }).invoke()
 
         }
@@ -230,6 +232,7 @@ fun <T : Any> ListPagingSection(
                     ListSection(
                         isAppending = pagingItems.loadState.append is LoadState.Loading,
                         valueSize = pagingItems.itemCount,
+                        state = state,
                         key = key,
                         headerProps = headerProps,
                         itemContent = { index ->
@@ -239,39 +242,6 @@ fun <T : Any> ListPagingSection(
                             }
                         }
                     )
-//                    LazyColumn(
-//                        modifier = modifier,
-//                        state = state,
-//                        contentPadding = paddingValues,
-//                        verticalArrangement = Arrangement.spacedBy(Spacing.m)
-//                    ) {
-//                        // Render items
-//                        headerProps?.let { (isSticky, component) ->
-//                            if (isSticky) stickyHeader { Surface { component() } } else item { component() }
-//                        }
-//                        items(
-//                            count = pagingItems.itemCount,
-//                            key = key,
-//                        ) { index ->
-//                            val item = pagingItems[index]
-//                            if (item != null) {
-//                                itemContent(index, item)
-//                            }
-//                        }
-//                        // Append loading indicator at the bottom when loading more pages
-//                        if (pagingItems.loadState.append is LoadState.Loading) {
-//                            item {
-//                                Box(
-//                                    modifier = Modifier
-//                                        .fillMaxWidth()
-//                                        .padding(Spacing.s),
-//                                    contentAlignment = Alignment.Center
-//                                ) {
-//                                    CircularProgressIndicator()
-//                                }
-//                            }
-//                        }
-//                    }
                     AnimatedVisibility(
                         visible = scrollToTopButtonVisible.value,
                         enter = fadeIn() + scaleIn(),
