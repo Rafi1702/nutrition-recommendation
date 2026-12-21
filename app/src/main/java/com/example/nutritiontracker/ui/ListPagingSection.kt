@@ -89,6 +89,47 @@ fun ListSection(
     }
 }
 
+@JvmName("ListSectionWithList")
+@Composable
+fun <T> ListSection(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    headerProps: HeaderProps? = null,
+    emptyPlaceholder: (@Composable () -> Unit)? = null,
+    key: ((Int, T) -> Any)? = null,
+    contentPadding: PaddingValues = PaddingValues.Zero,
+    itemContent: @Composable (Int, T) -> Unit,
+) {
+    if (items.isEmpty()) {
+        (emptyPlaceholder ?: {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Text("Empty Data", modifier = Modifier.align(Alignment.Center))
+            }
+        }).invoke()
+    } else {
+        LazyColumn(
+            modifier = modifier,
+            state = state,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(Spacing.m)
+        ) {
+            // Render header if provided
+            headerProps?.let { (isSticky, component) ->
+                if (isSticky) stickyHeader { Surface { component() } } else item { component() }
+            }
+            itemsIndexed(
+                items,
+                key = key
+            ) { index, item ->
+                if (item != null) {
+                    itemContent(index, item)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun <T> ListSection(
     modifier: Modifier = Modifier,
@@ -147,34 +188,16 @@ fun <T> ListSection(
         }
 
         is QueryState.Success -> {
-            val values = queryState.data
-            if (values.isEmpty()) {
-                (emptyPlaceholder ?: {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Text("Empty Data", modifier = Modifier.align(Alignment.Center))
-                    }
-                }).invoke()
-            } else {
-                LazyColumn(
-                    modifier = modifier,
-                    state = state,
-                    contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.m)
-                ) {
-                    // Render items
-                    headerProps?.let { (isSticky, component) ->
-                        if (isSticky) stickyHeader { Surface { component() } } else item { component() }
-                    }
-                    itemsIndexed(
-                        values,
-                        key = key
-                    ) { index, item ->
-                        if (item != null) {
-                            itemContent(index, item)
-                        }
-                    }
-                }
-            }
+            ListSection(
+                items = queryState.data,
+                modifier = modifier,
+                state = state,
+                headerProps = headerProps,
+                emptyPlaceholder = emptyPlaceholder,
+                key = key,
+                contentPadding = contentPadding,
+                itemContent = itemContent
+            )
         }
     }
 }

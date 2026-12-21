@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.nutritiontracker.R
+import com.example.nutritiontracker.domain.model.GroupedRecommendationFood
+import com.example.nutritiontracker.domain.model.MealType
 import com.example.nutritiontracker.domain.model.RecommendationFood
 import com.example.nutritiontracker.ui.ListSection
 import com.example.nutritiontracker.ui.components.Dropdown
@@ -88,7 +90,7 @@ enum class FoodRecommendationsFilter {
 internal fun FoodRecommendationsContent(
     modifier: Modifier = Modifier,
     foodRecommendation: Flow<PagingData<RecommendationFood>>,
-    foodRecommendationListState: StateFlow<QueryState<List<RecommendationFood>>>
+    foodRecommendationListState: StateFlow<QueryState<GroupedRecommendationFood>>
 ) {
     val foodRecommendationLazyPagingItems = foodRecommendation.collectAsLazyPagingItems()
     val foodRecommendationListItems = foodRecommendationListState.collectAsStateWithLifecycle()
@@ -127,13 +129,20 @@ internal fun FoodRecommendationsContent(
             }
         }
 
-        ListSection(
-            queryState = foodRecommendationListItems.value,
-            itemContent = { _, item ->
-                item.food?.let { food ->
-                    FoodCard(food = food)
-                }
+        when (val state = foodRecommendationListItems.value) {
+            is QueryState.Success -> {
+                val grouped = state.data
+
+                ListSection(
+                    items = grouped.breakfast,
+                    itemContent = { _, item ->
+                        item.food?.let { food ->
+                            FoodCard(food = food)
+                        }
+                    }
+                )
             }
-        )
+            else -> {}
+        }
     }
 }
