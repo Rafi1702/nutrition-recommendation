@@ -17,14 +17,17 @@ import kotlinx.coroutines.launch
 data class AnimatedStateHolder(
     val degrees: Float,
     val onClick: () -> Unit,
+
+    //in case it is expandable item
+    val expanded: Boolean,
 )
 
 @Composable
 fun rememberAnimatedState(
-    initialDegrees: Float = 0f,
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
+    initialVisible: Boolean = false
 ): AnimatedStateHolder {
-    var savedDegrees by rememberSaveable { mutableFloatStateOf(initialDegrees) }
+    var savedDegrees by rememberSaveable { mutableFloatStateOf(if(initialVisible) 180f else 0f) }
     val rotation = remember { Animatable(savedDegrees) }
 
     LaunchedEffect(savedDegrees) {
@@ -36,6 +39,7 @@ fun rememberAnimatedState(
     return remember(rotation.value) {
         AnimatedStateHolder(
             degrees = rotation.value,
+            expanded = rotation.value >= 180 ,
             onClick = {
                 coroutineScope.launch {
                     val target = if (rotation.value <= 0f) 180f else 0f

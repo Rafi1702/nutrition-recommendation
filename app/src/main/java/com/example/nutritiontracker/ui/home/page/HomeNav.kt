@@ -28,7 +28,7 @@ enum class MainNavigation(
     HOME("Home", HomePath.HOME, Icons.Default.Home),
     FOOD_LIST("Menu", FoodPath.FOOD_LIST_ROUTE, Icons.Default.RestaurantMenu),
     CONSUME_LOG_LIST("Log", ConsumeLogNav.CONSUME_LIST, Icons.Default.Book),
-    USER_PROFILE("Profile", ProfileNav.USER_PROFILE, Icons.Default.Person)
+    USER_PROFILE("Profile", ProfileNav.MAIN_USER_PROFILE, Icons.Default.Person)
 }
 
 

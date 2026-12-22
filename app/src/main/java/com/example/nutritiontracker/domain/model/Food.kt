@@ -13,6 +13,13 @@ enum class MacroType(val label: Int) {
     FAT(R.string.macronutrients_fat),
 }
 
+
+enum class FoodSeverity {
+    RECOMMEND,
+    WARNING,
+    NOT_RECOMMEND;
+}
+
 data class MacroNutrients(
     val type: MacroType,
     val serveValue: Double

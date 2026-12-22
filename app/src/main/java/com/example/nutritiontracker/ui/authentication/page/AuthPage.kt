@@ -558,28 +558,28 @@ private fun ThirdPartyAuthButtons(modifier: Modifier = Modifier) {
             Text("Google", style = typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
         }
 
-        OutlinedButton(
-            onClick = { },
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colorScheme.surfaceVariant,
-                contentColor = colorScheme.onSurface
-            ),
-            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            contentPadding = PaddingValues(horizontal = Spacing.s)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_apple),
-                contentDescription = "Apple Sign In",
-                modifier = Modifier.size(20.dp),
-                tint = colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.width(Spacing.xs))
-            Text("Apple", style = typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
-        }
+//        OutlinedButton(
+//            onClick = { },
+//            modifier = Modifier
+//                .weight(1f)
+//                .height(48.dp),
+//            shape = RoundedCornerShape(12.dp),
+//            colors = ButtonDefaults.outlinedButtonColors(
+//                containerColor = colorScheme.surfaceVariant,
+//                contentColor = colorScheme.onSurface
+//            ),
+//            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
+//            contentPadding = PaddingValues(horizontal = Spacing.s)
+//        ) {
+//            Icon(
+//                painter = painterResource(R.drawable.ic_apple),
+//                contentDescription = "Apple Sign In",
+//                modifier = Modifier.size(20.dp),
+//                tint = colorScheme.onSurface
+//            )
+//            Spacer(modifier = Modifier.width(Spacing.xs))
+//            Text("Apple", style = typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+//        }
     }
 }
 
