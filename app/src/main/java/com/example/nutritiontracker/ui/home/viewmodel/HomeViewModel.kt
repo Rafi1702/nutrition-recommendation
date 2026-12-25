@@ -42,7 +42,6 @@ class HomeViewModel @Inject constructor(private val getPersonalConsumeLogListUse
             }
         }
 
-        delay(300)
         getPersonalConsumeLogListUseCase(mealType = mealType, consumedAt = consumedAt).fold(
             onSuccess = { data ->
                 _personalConsumeLogState.update { previous ->

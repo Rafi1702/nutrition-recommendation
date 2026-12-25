@@ -31,6 +31,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.example.nutritiontracker.R
+import com.example.nutritiontracker.domain.model.MacroType
+import com.example.nutritiontracker.domain.model.NutrientsSubTotal
+import com.example.nutritiontracker.domain.model.UserProfile
+import com.example.nutritiontracker.domain.model.createDefaultUserProfile
 import com.example.nutritiontracker.ui.components.Chip
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
 import com.example.nutritiontracker.ui.theme.Spacing
@@ -47,7 +51,11 @@ private fun UserNeedsCardPreview() {
 }
 
 @Composable
-internal fun UserNeedsCard(modifier: Modifier = Modifier) {
+internal fun UserNeedsCard(
+    modifier: Modifier = Modifier,
+    user: UserProfile = createDefaultUserProfile(),
+    nutrientsSubTotal: NutrientsSubTotal = NutrientsSubTotal()
+) {
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -85,7 +93,8 @@ internal fun UserNeedsCard(modifier: Modifier = Modifier) {
                     }
                     EnergyConsumeIndicator(
                         indicatorColor = colorScheme.secondary,
-                        trackColor = colorScheme.secondaryContainer
+                        trackColor = colorScheme.secondaryContainer,
+                        nutrientsSubTotal = nutrientsSubTotal
                     )
                 }
             },
@@ -102,7 +111,10 @@ internal fun UserNeedsCard(modifier: Modifier = Modifier) {
                     ) {
                         Text(
                             text = "72.5% ${stringResource(R.string.user_needs_card_recorded_achieved_percentage)}",
-                            modifier = Modifier.padding(vertical = Spacing.xs, horizontal = Spacing.s),
+                            modifier = Modifier.padding(
+                                vertical = Spacing.xs,
+                                horizontal = Spacing.s
+                            ),
                             style = typography.labelSmall.copy(fontWeight = FontWeight.Medium)
                         )
                     }
@@ -141,19 +153,34 @@ internal fun UserNeedsCard(modifier: Modifier = Modifier) {
                                         style = typography.labelSmall,
                                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                     ) {
-                                        append("/1400")
+                                        append("/${user.nutritionNeeds}")
                                     }
                                 })
                             }
-                            LinearProgressIndicator(
-                                progress = { 0.5f },
-                                color = colorScheme.primary,
-                                trackColor = colorScheme.primaryContainer,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                            )
+                            MacroType.entries.forEach { macroType ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .weight(2f)
+                                            .height(8.dp),
+                                        progress = { 0.4f }, color = macroType.colors().main,
+                                    )
+                                    macroType.Icon()
+                                }
+                            }
+//                            LinearProgressIndicator(
+//                                progress = { 0.5f },
+//                                color = colorScheme.primary,
+//                                trackColor = colorScheme.primaryContainer,
+//                                modifier = Modifier
+//                                    .fillMaxWidth()
+//                                    .height(6.dp)
+//                                    .clip(RoundedCornerShape(3.dp))
+//                            )
                         }
                     }
                 }
@@ -190,6 +217,7 @@ fun RowEqualHeight(
 @Composable
 internal fun EnergyConsumeIndicator(
     modifier: Modifier = Modifier,
+    nutrientsSubTotal: NutrientsSubTotal,
     indicatorColor: Color = colorScheme.secondary,
     trackColor: Color = colorScheme.secondaryContainer
 ) {
@@ -198,7 +226,7 @@ internal fun EnergyConsumeIndicator(
     SubcomposeLayout(modifier = modifier) { constraints ->
         val textPlaceable = subcompose("text") {
             Text(
-                text = "550 ${stringResource(R.string.total_calories_unit)}",
+                text = "${nutrientsSubTotal.calories} ${stringResource(R.string.total_calories_unit)}",
                 style = typography.labelMedium.copy(
                     color = colorScheme.onSurface,
                     fontWeight = FontWeight.Bold

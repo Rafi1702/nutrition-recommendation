@@ -27,11 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.nutritiontracker.R
 import com.example.nutritiontracker.domain.model.MacroType
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
 import com.example.nutritiontracker.ui.theme.Spacing
@@ -65,6 +67,22 @@ fun MacroType.colors(): MacroColors = when (this) {
         onContainer = colorScheme.onSecondaryContainer
     )
 }
+
+@Composable
+fun MacroType.Icon(modifier: Modifier = Modifier) {
+    val iconVector = when (this) {
+        MacroType.PROTEIN -> R.drawable.ic_protein_logo
+        MacroType.CARBS -> R.drawable.ic_carbs_logo
+        MacroType.FAT -> R.drawable.ic_fat_logo
+    }
+    Icon(
+        painter = painterResource(iconVector),
+        contentDescription = "${this.name}-icon",
+        modifier = modifier.size(Spacing.m),
+        tint = this.colors().main
+    )
+}
+
 
 @Preview(showBackground = true)
 @Composable
@@ -141,12 +159,7 @@ internal fun MacroNutrientsNeed(
                             fontWeight = FontWeight.SemiBold
                         )
                     )
-                    Icon(
-                        imageVector = Icons.Default.Fastfood,
-                        contentDescription = "${label.name}-icon",
-                        modifier = Modifier.size(Spacing.m),
-                        tint = macroColors.main
-                    )
+                    label.Icon()
                 }
                 Text(text = buildAnnotatedString {
                     withStyle(
