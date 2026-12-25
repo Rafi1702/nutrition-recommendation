@@ -93,4 +93,19 @@
     <string name="consume_log_analytics_daily_average_title">Daily Average</string>
     <string name="consume_log_analytics_consistency_title">Consistency</string>
     <string name="consume_log_analytics_macro_target_title">Macro Target</string>
+
+
+    <!-- FOOD RECOMMENDATIONS   -->
+    <string-array name="food_recommendation_filter">
+        <item>All</item>
+        <item>Recommended</item>
+    </string-array>
+
+    <string-array name="food_plate">
+        <item>Main Dish</item>
+        <item>Side Dish</item>
+        <item>Vegetable</item>
+        <item>Fruit</item>
+    </string-array>
+
 </resources>

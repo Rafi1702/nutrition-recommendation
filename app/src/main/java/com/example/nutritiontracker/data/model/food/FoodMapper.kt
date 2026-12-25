@@ -13,6 +13,7 @@ fun FoodResponseDto.toFood(): Food = Food(
     id = this.id,
     name = this.name,
     macros = this.createMacros(),
+    totalCalories = this.totalCalories,
 )
 
 private fun FoodResponseDto.createMacros(): List<MacroNutrients> {

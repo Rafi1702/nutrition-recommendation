@@ -28,9 +28,16 @@ data class UserDailyNeeds(
     val breakfast: Float = 0f,
     val lunch: Float = 0f,
     val dinner: Float = 0f
-)
+) {
+    operator fun get(mealType: MealType): Float = when (mealType) {
+        MealType.BREAKFAST -> breakfast
+        MealType.LUNCH -> lunch
+        MealType.DINNER -> dinner
+        MealType.UNSPECIFIED -> 0f
+    }
+}
 
-fun createDefaultUserProfile(): UserProfile? {
+fun createDefaultUserProfile(): UserProfile {
     return UserProfile(
         gender = Gender.MALE,
         dailyActivity = PersonalActivities.ACTIVE,

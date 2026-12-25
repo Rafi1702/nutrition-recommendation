@@ -191,8 +191,8 @@ fun Modifier.sidedBorder(
     cornerRadius: Dp = 0.dp,
     dashIntervals: FloatArray? = null,
     dashPhase: Float = 0f,
-    drawTop: Boolean = true,
-    drawBottom: Boolean = true,
+    drawTop: Boolean = false,
+    drawBottom: Boolean = false,
     drawStart: Boolean = false,
     drawEnd: Boolean = false,
 ): Modifier = this.drawBehind {

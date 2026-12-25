@@ -7,7 +7,7 @@ import androidx.paging.cachedIn
 import androidx.paging.map
 import com.example.nutritiontracker.domain.model.Food
 import com.example.nutritiontracker.domain.model.MealType
-import com.example.nutritiontracker.domain.usecase.GetFoodsUseCase
+import com.example.nutritiontracker.domain.usecase.foods.GetFoodsUseCase
 import com.example.nutritiontracker.domain.usecase.consumelog.AddFoodsToConsumeLogUseCase
 import com.example.nutritiontracker.domain.usecase.consumelog.ConsumeLogException
 import com.example.nutritiontracker.ui.food.model.FoodUiState

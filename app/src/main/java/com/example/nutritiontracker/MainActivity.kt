@@ -9,14 +9,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.rememberNavController
-import com.example.nutritiontracker.data.utils.NetworkException
 import com.example.nutritiontracker.domain.AppException
 import com.example.nutritiontracker.ui.AppNavigation
 import com.example.nutritiontracker.ui.authentication.AuthEventManager
 import com.example.nutritiontracker.ui.authentication.page.AuthPath
 import com.example.nutritiontracker.ui.theme.LocalSnackBarHost
 import com.example.nutritiontracker.ui.theme.NutritionTrackerTheme
-import com.example.nutritiontracker.ui.theme.snackBarHostState
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
 

@@ -1,13 +1,13 @@
 package com.example.nutritiontracker.data.repository
 
-import com.example.nutritiontracker.data.model.recommendation_foods.toRecommendationFood
+import androidx.paging.PagingData
+import com.example.nutritiontracker.data.model.recommendation_foods.toGroupedRecommendationFood
 import com.example.nutritiontracker.data.remote.RecommendationFoodRemoteDataSource
-import com.example.nutritiontracker.data.utils.CursorPaginateQuery
-import com.example.nutritiontracker.data.utils.ITEMS_LIMIT
-import com.example.nutritiontracker.data.utils.PageCursor
-import com.example.nutritiontracker.data.utils.defaultPagerCreation
+import com.example.nutritiontracker.data.utils.safeCall
+import com.example.nutritiontracker.domain.model.GroupedRecommendationFood
+import com.example.nutritiontracker.domain.model.RecommendationFood
 import com.example.nutritiontracker.domain.repository.FoodRecommendationRepository
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.emptyFlow
 import javax.inject.Inject
 
 class FoodRecommendationRepositoryImpl @Inject constructor(
@@ -15,9 +15,23 @@ class FoodRecommendationRepositoryImpl @Inject constructor(
 ) : FoodRecommendationRepository {
 
     override fun getRecommendedFoods() =
-        defaultPagerCreation(initialCursor = PageCursor.Page(0), ioCall = { cursor ->
-            recommendationFoodRemoteDataSource.getRecommendedFoods(
-                mapOf("cursor" to cursor, "limit" to ITEMS_LIMIT)
-            )
-        }, mapToData = { json -> json.toRecommendationFood() })
+//        defaultPagerCreation(initialCursor = PageCursor.Page(0), ioCall = { cursor ->
+//            recommendationFoodRemoteDataSource.getRecommendedFoods(
+//                mapOf("cursor" to cursor, "limit" to ITEMS_LIMIT)
+//            )
+//        }, mapToData = { json -> json.toRecommendationFood() })
+        emptyFlow<PagingData<RecommendationFood>>()
+
+    override suspend fun getRecommendedFoodList(): Result<GroupedRecommendationFood> {
+        val response = safeCall { recommendationFoodRemoteDataSource.getRecommendedFoodList() }
+
+        return response.fold(
+            onSuccess = { res ->
+                runCatching { res.data.toGroupedRecommendationFood() }
+            },
+            onFailure = { err ->
+                Result.failure(err)
+            }
+        )
+    }
 }

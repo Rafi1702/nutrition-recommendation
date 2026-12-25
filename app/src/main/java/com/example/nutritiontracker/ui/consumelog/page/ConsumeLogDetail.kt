@@ -8,31 +8,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,7 +70,6 @@ import com.example.nutritiontracker.ui.food.components.FoodCard
 import com.example.nutritiontracker.ui.theme.LocalSnackBarHost
 import com.example.nutritiontracker.ui.theme.Spacing
 import com.example.nutritiontracker.ui.theme.colorScheme
-import com.example.nutritiontracker.ui.theme.extended
 import com.example.nutritiontracker.ui.theme.extendedColorScheme
 import com.example.nutritiontracker.ui.theme.typography
 import com.example.nutritiontracker.ui.utils.composable.MutationState
@@ -95,7 +81,6 @@ import com.example.nutritiontracker.ui.utils.formatCurrentDateWithContext
 import com.example.nutritiontracker.ui.utils.toLocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlin.collections.set
 import kotlin.math.abs
 import kotlin.time.ExperimentalTime
 
@@ -210,12 +195,13 @@ internal fun ConsumeLogHeader(
             )
             Dropdown(
                 modifier = Modifier.weight(1f),
-                selectedLabel = selectedFilterValues,
                 items = TimeRangeFilterInDays.map { day ->
                     DropdownItemProps(
                         itemLabel = day.text(),
-                        onClick = {
-                            onTimeRangeFilterChange(day)
+                        onClick = { selectedTimeFilter ->
+                            selectedTimeFilter.split(" ")[0].toIntOrNull()?.let { value ->
+                                onTimeRangeFilterChange(value)
+                            }
                         }
                     )
                 },
@@ -299,14 +285,11 @@ internal fun PersonalConsumeList(
             }) { index, consumeLog ->
             val consumeLogs = consumeLog.groupedConsumeLog
             val animatedState = rememberAnimatedState()
-            val expanded = animatedState.degrees >= 180
             Column(
                 modifier = Modifier
-                    .sidedBorder(),
+                    .sidedBorder(drawTop = true, drawBottom = true),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
-
-                //TODO: fix the selectable mode on SelectableState later
                 GroupedConsumeLogItemTitle(
                     modifier = Modifier.selectableItem(
                         selectableState = selectableState,
@@ -321,10 +304,10 @@ internal fun PersonalConsumeList(
                     leadingText = leadingItemText.invoke(consumeLogs.consumedAt) ?: "",
                     date = consumeLogs.consumedAt.consumeLogHeaderDisplay(),
                     nutrients = consumeLogs.consumes.nutrientsSubTotal(),
-                    expanded = expanded
+                    expanded = animatedState.expanded
                 )
 
-                GroupedConsumeLogItemContent(consumes = consumeLogs.consumes, expanded = expanded)
+                GroupedConsumeLogItemContent(consumes = consumeLogs.consumes, expanded = animatedState.expanded)
             }
         }
     }

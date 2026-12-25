@@ -13,6 +13,13 @@ enum class MacroType(val label: Int) {
     FAT(R.string.macronutrients_fat),
 }
 
+
+enum class FoodSeverity {
+    RECOMMEND,
+    WARNING,
+    NOT_RECOMMEND;
+}
+
 data class MacroNutrients(
     val type: MacroType,
     val serveValue: Double
@@ -25,11 +32,9 @@ data class MacroNutrients(
 data class Food(
     val id: Int,
     val name: String,
-    val macros: List<MacroNutrients>
+    val macros: List<MacroNutrients>,
+    val totalCalories: Int = 0,
 ) {
-    val totalCalories: Int
-        get() = if (macros.isEmpty()) 0 else (macros[0].serveValue * 4 + macros[1].serveValue * 4 + macros[2].serveValue * 9).roundToInt()
-
     operator fun get(macroType: MacroType): MacroNutrients? {
         return try {
             when (macroType) {
