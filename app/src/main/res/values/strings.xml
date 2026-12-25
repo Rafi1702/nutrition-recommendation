@@ -101,4 +101,11 @@
         <item>Recommended</item>
     </string-array>
 
+    <string-array name="food_plate">
+        <item>Main Dish</item>
+        <item>Side Dish</item>
+        <item>Vegetable</item>
+        <item>Fruit</item>
+    </string-array>
+
 </resources>

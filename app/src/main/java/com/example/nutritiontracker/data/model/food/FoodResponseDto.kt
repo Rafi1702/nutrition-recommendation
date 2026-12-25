@@ -9,7 +9,7 @@ class FoodResponseDto (
     val protein: Float,
     val fat: Float,
     @SerializedName("total_calories")
-    val totalCalories: Float,
+    val totalCalories: Int,
     val water: Float,
     @SerializedName("group_id")
     val groupId: Int,

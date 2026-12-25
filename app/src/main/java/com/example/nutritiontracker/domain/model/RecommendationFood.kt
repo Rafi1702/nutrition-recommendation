@@ -10,11 +10,11 @@ data class QuantifiedFoodNutrients(
 
 
 data class GroupedRecommendationFood(
-    val breakfast: List<RecommendationFood>,
-    val lunch: List<RecommendationFood>,
-    val dinner: List<RecommendationFood>
+    val breakfast: Map<FoodGroup, List<RecommendationFood>> = emptyFoodGroupMap(),
+    val lunch: Map<FoodGroup, List<RecommendationFood>> = emptyFoodGroupMap(),
+    val dinner: Map<FoodGroup, List<RecommendationFood>> = emptyFoodGroupMap(),
 ) {
-    operator fun get(mealType: MealType): List<RecommendationFood> {
+    operator fun get(mealType: MealType): Map<FoodGroup, List<RecommendationFood>> {
         return when (mealType) {
             MealType.BREAKFAST -> this.breakfast
             MealType.LUNCH -> this.lunch
@@ -24,9 +24,18 @@ data class GroupedRecommendationFood(
     }
 }
 
+fun emptyFoodGroupMap(): Map<FoodGroup, List<RecommendationFood>> =
+    FoodGroup.entries.associateWith { emptyList() }
+
+fun List<RecommendationFood>.groupByFoodGroup(): Map<FoodGroup, List<RecommendationFood>> {
+    val grouped = this.groupBy { it.foodGroup }
+    return FoodGroup.entries.associateWith { foodGroup -> grouped[foodGroup].orEmpty() }
+}
+
 data class RecommendationFood(
     val food: Food?,
     val mealType: MealType? = null,
+    val foodGroup: FoodGroup,
 //    val portion: Float,
 //    val estimatedCalories: Float,
     val similarityScore: Float,

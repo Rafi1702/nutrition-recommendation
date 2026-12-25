@@ -91,6 +91,7 @@ internal fun FoodCard(
     name: String,
     totalCalories: Int,
     macros: List<MacroNutrients>,
+    portionGrams: Float? = null,
     isLoading: Boolean = false,
     action: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null
@@ -164,13 +165,27 @@ internal fun FoodCard(
                         )
                     )
 
-                    Text(
-                        text = "$totalCalories $totalCaloriesLabel",
-                        style = typography.labelLarge.copy(
-                            color = colorScheme.secondary,
-                            fontWeight = FontWeight.Bold
+                    Row(
+                        horizontalArrangement = spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "$totalCalories $totalCaloriesLabel",
+                            style = typography.labelLarge.copy(
+                                color = colorScheme.secondary,
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
-                    )
+                        portionGrams?.takeIf { it > 0f }?.let { grams ->
+                            Text(
+                                text = "• ${grams.roundToInt()}g",
+                                style = typography.labelLarge.copy(
+                                    color = colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                            )
+                        }
+                    }
 
                     MacroChips(macros = macros)
                 }
@@ -236,6 +251,7 @@ internal fun FoodCard(
     protein: Double,
     fat: Double,
     modifier: Modifier = Modifier,
+    portionGrams: Float? = null,
     onAddClick: (() -> Unit)? = null
 ) {
     FoodCard(
@@ -247,6 +263,7 @@ internal fun FoodCard(
             MacroNutrients(MacroType.FAT, fat)
         ),
         modifier = modifier,
+        portionGrams = portionGrams,
         onAddClick = onAddClick
     )
 }
@@ -256,6 +273,7 @@ internal fun FoodCard(
 internal fun FoodCard(
     modifier: Modifier = Modifier,
     food: Food,
+    portionGrams: Float? = null,
     isLoading: Boolean = false,
     action: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null
@@ -265,6 +283,7 @@ internal fun FoodCard(
         totalCalories = food.totalCalories,
         macros = food.macros,
         modifier = modifier,
+        portionGrams = portionGrams,
         isLoading = isLoading,
         action = action,
         onAddClick = onAddClick

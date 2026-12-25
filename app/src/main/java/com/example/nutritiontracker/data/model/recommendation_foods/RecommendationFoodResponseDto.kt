@@ -18,7 +18,10 @@ data class RecommendationFoodItemResponseDto(
     val similarityScore: Float,
 
     @SerializedName("meal_type")
-    val mealType: String
+    val mealType: String,
+
+    @SerializedName("food_group")
+    val foodGroup: String
 )
 
 data class QuantifiedFoodNutrientsDto(

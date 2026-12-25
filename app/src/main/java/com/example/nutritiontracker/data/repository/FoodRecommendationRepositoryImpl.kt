@@ -27,7 +27,7 @@ class FoodRecommendationRepositoryImpl @Inject constructor(
 
         return response.fold(
             onSuccess = { res ->
-                Result.success(res.data.toGroupedRecommendationFood())
+                runCatching { res.data.toGroupedRecommendationFood() }
             },
             onFailure = { err ->
                 Result.failure(err)

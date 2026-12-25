@@ -84,4 +84,11 @@
         <item>Semua</item>
         <item>Rekomendasi</item>
     </string-array>
+
+    <string-array name="food_plate">
+        <item>Makanan Pokok</item>
+        <item>Lauk Pauk</item>
+        <item>Sayur</item>
+        <item>Buah</item>
+    </string-array>
 </resources>
