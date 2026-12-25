@@ -113,7 +113,6 @@ fun Int.text(): String {
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConsumeLogDetail(
     viewModel: ConsumeLogDetailViewModel = hiltViewModel(),
